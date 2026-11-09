@@ -7,12 +7,12 @@ Central instruction file for every AI agent (Claude Code, Codex, etc.) working i
 Before implementing **any** feature, an agent MUST read, in this order:
 
 1. `AGENTS.md` (this file)
-2. `fyp1-files/TECH_STACK.md` — authoritative technical specification
+2. `docs/TECH_STACK.md` — authoritative technical specification
 3. The relevant sections of the FYP1 report, `fyp1-files/CCC3013_Group12_Project_Report_pdf.pdf` — authoritative for requirements, scope, methodology and ERD
 
-If something is missing or unclear, **document it as an open question** (`docs/decisions/`) and ask. Do not invent a decision.
+If something is missing or unclear, **document it as an open question** (`docs/decisions.md`) and ask. Do not invent a decision.
 
-> Note: `TECH_STACK.md` currently lives in `fyp1-files/`, not the repo root. See `docs/decisions/README.md` (open decision D-01).
+> `TECH_STACK.md` lives in `docs/` (decision D-01 in `docs/decisions.md`).
 
 ## 1. Project
 
@@ -31,25 +31,24 @@ Pipeline: skill matrix → skill gap + backup risk → priority score → hard-c
 
 ## 2. Technology stack
 
-Defined in `fyp1-files/TECH_STACK.md`. Do not replace, add or swap technologies without explicit approval. Summary only (the file wins on any difference): TypeScript (strict), React + Vite + React Router, Tailwind + shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts, Node.js LTS + Express, REST/JSON documented in OpenAPI, Prisma + PostgreSQL, argon2/bcrypt + JWT in httpOnly cookie, plain-TypeScript planning engine, Python 3 (pandas, numpy, Faker optional) for data preparation only, Vitest / Supertest / React Testing Library / Playwright (optional) / pytest (optional), pnpm workspaces, ESLint, Prettier, Docker Compose, GitHub Actions.
+Defined in `docs/TECH_STACK.md`. Do not replace, add or swap technologies without explicit approval. Summary only (the file wins on any difference): TypeScript (strict), React + Vite + React Router, Tailwind + shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts, Node.js LTS + Express, REST/JSON documented in OpenAPI, Prisma + PostgreSQL, argon2/bcrypt + JWT in httpOnly cookie, plain-TypeScript planning engine, Python 3 (pandas, numpy, Faker optional) for data preparation only, Vitest / Supertest / React Testing Library / Playwright (optional) / pytest (optional), pnpm workspaces, ESLint, Prettier, Docker Compose, GitHub Actions.
 
 ## 3. Repository layout
 
 ```
-apps/web/              React app (src/pages, components, api, hooks)
-apps/api/              Express app (src/routes, middleware, services, tests)
+apps/web/              React + Vite app (src/api, components, hooks, pages)
+apps/api/              Express app (src/config.ts, app.ts, routes, middleware, services, tests)
 packages/shared/       TypeScript types + Zod schemas used by every package
 packages/planner-engine/  pure TypeScript planning engine
 prisma/                schema.prisma, migrations/, seed.ts (later phases)
 datasets/              original downloads (untouched) + raw/ processed/ seed/ scripts/ fixtures/
-fyp1-files/            FYP1 report and TECH_STACK.md (read-only reference)
-docs/                  requirements, architecture, database, api, decisions, testing, deployment, user-guide
+fyp1-files/            FYP1 report PDF (read-only reference, git-ignored)
+docs/                  TECH_STACK.md, requirements.md, architecture.md, decisions.md (later: openapi.yaml)
 tests/e2e/             end-to-end tests (optional Playwright)
-prompts/               saved agent prompts
-.github/workflows/     CI (later)
+.github/workflows/     ci.yml (frontend lint, frontend build, backend build)
 ```
 
-The layout follows TECH_STACK.md §7 where it differs from earlier proposals (e.g. `apps/web` and `apps/api`; root `prisma/`). Only folders justified by TECH_STACK.md or the FYP1 report exist; add finer structure only when needed and record why. `datasets/` keeps its existing name because the existing files must not be moved (open decision D-02).
+The layout follows TECH_STACK.md §7 where it differs from earlier proposals (`apps/web`, `apps/api`, root `prisma/`). Only folders justified by TECH_STACK.md or the FYP1 report exist; add finer structure only when needed and record why. `datasets/` keeps its existing name because the existing files must not be moved (decision D-02).
 
 ## 4. Domain rules (do not break)
 
@@ -105,6 +104,6 @@ Vitest (engine, API logic, components), Supertest (API), React Testing Library, 
 
 - Conventions: branches `main`, `develop`, `feature/<area>-<name>`; Conventional Commits; squash-merge PRs into `develop`; shared types/schemas changed in small separate PRs; DB tables snake_case, `app_user` not `user`.
 - Do not commit or push unless the user asks.
-- Record every important architectural decision or assumption in `docs/decisions/` (context, options, choice, consequences, who approved). Unresolved items are logged as open, not silently decided.
+- Record every important architectural decision or assumption in `docs/decisions.md` (context, options, choice, consequences, who approved). Unresolved items are logged as open, not silently decided.
 - If TECH_STACK.md and the FYP1 report conflict, report the conflict before implementing anything it affects (FYP1 §3.6.2 lists the stack as "proposed implementation choice", so it does not conflict with TECH_STACK.md today).
-- Do not install dependencies or start servers unless the task explicitly authorises it.
+- Do not install dependencies or start servers unless the task explicitly authorises it. The project runs on pnpm 12.18.0 (`corepack enable`).
