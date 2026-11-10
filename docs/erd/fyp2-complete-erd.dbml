@@ -1,0 +1,304 @@
+// ============================================================
+// FYP2 — Job Rotation & Multi-Skill Development Planner
+// Complete Database ERD (Post Stage 5.1)
+// ============================================================
+// 19 application tables | 25 foreign-key relationships
+// 4 unique constraints (incl. 1 composite unique index)
+// Source: prisma/schema.prisma + migrations 0001 & 0002
+// Database: PostgreSQL 18.3, schema "public"
+// Date: 2026-11-11
+// ============================================================
+
+// ─── Group 1: Users, Roles, Employees, Departments ──────────
+
+Table role [headercolor: #3498db] {
+  role_id serial [pk, note: 'Auto-increment surrogate PK']
+  role_name varchar(50) [not null]
+
+  Note: 'System roles (administrator, supervisor, operator)'
+}
+
+Table app_user [headercolor: #3498db] {
+  user_id serial [pk, note: 'Auto-increment surrogate PK']
+  role_id integer [not null]
+  login_identifier varchar(100) [not null, unique, note: 'Unique login name']
+  password_hash varchar(255) [not null, note: 'bcrypt hash']
+  account_status varchar(20) [not null]
+
+  Note: 'Application user accounts'
+}
+
+Table department [headercolor: #3498db] {
+  department_id serial [pk, note: 'Auto-increment surrogate PK']
+  name varchar(200) [not null]
+
+  Note: 'Organizational departments'
+}
+
+Table employee [headercolor: #3498db] {
+  employee_id serial [pk, note: 'Auto-increment surrogate PK']
+  user_id integer [null, unique, note: 'Optional link to app_user']
+  department_id integer [not null]
+  name varchar(100) [not null]
+
+  Note: 'Shop-floor employees (learners and trainers)'
+}
+
+// ─── Group 2: Processes, Workstations, Competencies ─────────
+
+Table process [headercolor: #2ecc71] {
+  process_id serial [pk, note: 'Auto-increment surrogate PK']
+  department_id integer [not null]
+  name varchar(200) [not null]
+  min_qualified_operators integer [not null]
+  criticality_rating integer [not null]
+
+  Note: 'Manufacturing processes requiring qualified operators'
+}
+
+Table workstation [headercolor: #2ecc71] {
+  workstation_id serial [pk, note: 'Auto-increment surrogate PK']
+  process_id integer [not null]
+  name varchar(100) [not null]
+
+  Note: 'Physical workstations within a process'
+}
+
+Table competency [headercolor: #2ecc71] {
+  competency_id serial [pk, note: 'Auto-increment surrogate PK']
+  employee_id integer [not null]
+  process_id integer [not null]
+  current_level integer [not null, note: '0-4 scale']
+  target_level integer [not null, note: '0-4 scale, >= current_level']
+
+  indexes {
+    (employee_id, process_id) [unique, name: 'competency_employee_id_process_id_key']
+  }
+
+  Note: 'Employee skill level per process (one row per employee-process pair)'
+}
+
+// ─── Group 3: Assessments, Eligibility, Availability ────────
+
+Table competency_assessment [headercolor: #9b59b6] {
+  assessment_id serial [pk, note: 'Auto-increment surrogate PK']
+  competency_id integer [not null]
+  assessed_by_user_id integer [not null]
+  execution_record_id integer [null, note: 'NULL for baseline assessments']
+  assessed_level integer [not null]
+  assessed_date date [not null]
+
+  Note: 'Competency level assessments (baseline and post-execution)'
+}
+
+Table employee_process_eligibility [headercolor: #9b59b6] {
+  eligibility_id serial [pk, note: 'Auto-increment surrogate PK']
+  employee_id integer [not null]
+  process_id integer [not null]
+  eligibility_type varchar(30) [not null, note: 'process_restriction | certification']
+  status varchar(30) [not null]
+
+  Note: 'Process restrictions and certification statuses'
+}
+
+Table employee_availability [headercolor: #9b59b6] {
+  availability_id serial [pk, note: 'Auto-increment surrogate PK']
+  employee_id integer [not null]
+  planning_period varchar(7) [not null, note: 'YYYY-MM format']
+  shift_identifier varchar(1) [not null, note: 'A or B']
+  availability_status varchar(20) [not null, note: 'available | partial | unavailable']
+
+  Note: 'Monthly employee availability per shift'
+}
+
+// ─── Group 4: Operational Needs, Scoring Configuration ──────
+
+Table operational_need [headercolor: #f39c12] {
+  operational_need_id serial [pk, note: 'Auto-increment surrogate PK']
+  process_id integer [not null]
+  need_level integer [not null]
+  planning_period varchar(7) [not null, note: 'YYYY-MM format']
+
+  Note: 'Monthly operational demand per process'
+}
+
+Table scoring_configuration [headercolor: #f39c12] {
+  config_id serial [pk, note: 'Auto-increment surrogate PK']
+  weight_gap "double precision" [not null]
+  weight_backup_risk "double precision" [not null]
+  weight_criticality "double precision" [not null]
+  weight_need "double precision" [not null]
+  normalization_method varchar(50) [not null]
+  effective_date date [not null]
+
+  Note: 'Scoring weights for the priority formula (never hard-coded)'
+}
+
+Table constraint_rule [headercolor: #f39c12] {
+  constraint_id serial [pk, note: 'Auto-increment surrogate PK']
+  constraint_type varchar(50) [not null]
+  description text [not null]
+  parameter_value varchar(200) [null]
+  is_active boolean [not null]
+
+  Note: 'Hard and soft constraint definitions'
+}
+
+// ─── Group 5: Candidate Actions, Constraint Checks ──────────
+
+Table candidate_action [headercolor: #e74c3c] {
+  candidate_action_id serial [pk, note: 'Auto-increment surrogate PK']
+  employee_id integer [not null]
+  process_id integer [not null]
+  trainer_employee_id integer [null, note: 'NULL if no trainer assigned']
+  action_type varchar(20) [not null, note: 'rotation | training']
+  planning_period varchar(7) [not null, note: 'YYYY-MM format']
+  priority_score "double precision" [not null, note: 'Composite weighted score']
+  gap_component "double precision" [null, note: 'Stage 5.1 A-04: gap weight x normalized factor']
+  backup_risk_component "double precision" [null, note: 'Stage 5.1 A-04: backup-risk weight x factor']
+  criticality_component "double precision" [null, note: 'Stage 5.1 A-04: criticality weight x factor']
+  need_component "double precision" [null, note: 'Stage 5.1 A-04: need weight x factor']
+  is_feasible boolean [not null]
+
+  Note: 'Engine-generated candidate rotation/training actions (NFR-2 traceability)'
+}
+
+Table action_constraint_check [headercolor: #e74c3c] {
+  check_id serial [pk, note: 'Auto-increment surrogate PK']
+  candidate_action_id integer [not null]
+  constraint_id integer [not null]
+  check_result boolean [not null]
+  details text [null]
+
+  Note: 'Per-action constraint evaluation results (NFR-2 traceability)'
+}
+
+// ─── Group 6: Monthly Plans, Supervisor Decisions, Execution ─
+
+Table monthly_plan [headercolor: #1abc9c] {
+  monthly_plan_id serial [pk, note: 'Auto-increment surrogate PK']
+  planning_period varchar(7) [not null, note: 'YYYY-MM format']
+  config_id integer [not null]
+  generated_at "timestamp(3)" [not null, default: `CURRENT_TIMESTAMP`]
+  status varchar(20) [not null]
+
+  Note: 'Monthly rotation/training plan'
+}
+
+Table monthly_plan_item [headercolor: #1abc9c] {
+  plan_item_id serial [pk, note: 'Auto-increment surrogate PK']
+  monthly_plan_id integer [not null]
+  candidate_action_id integer [not null]
+  effective_action_type varchar(20) [not null]
+  modification_notes text [null]
+
+  Note: 'Individual actions within a monthly plan'
+}
+
+Table supervisor_decision [headercolor: #1abc9c] {
+  decision_id serial [pk, note: 'Auto-increment surrogate PK']
+  candidate_action_id integer [not null, unique, note: 'One decision per candidate action']
+  decided_by_user_id integer [null, note: 'Stage 5.1 A-05: FK to app_user for audit trail']
+  decision varchar(20) [not null]
+  modified_action_type varchar(20) [null]
+  justification text [null]
+  decided_at "timestamp(3)" [not null, default: `CURRENT_TIMESTAMP`]
+
+  Note: 'Supervisor approve/reject/modify decisions'
+}
+
+Table execution_record [headercolor: #1abc9c] {
+  execution_record_id serial [pk, note: 'Auto-increment surrogate PK']
+  decision_id integer [not null]
+  execution_status varchar(20) [not null]
+  completed_at "timestamp(3)" [null]
+  notes text [null]
+
+  Note: 'Tracking execution of approved actions'
+}
+
+// ═════════════════════════════════════════════════════════════
+// Foreign-Key Relationships (25 total)
+// ═════════════════════════════════════════════════════════════
+
+// --- Identity & Organization (3 FKs) ---
+Ref fk_app_user_role:            app_user.role_id                              > role.role_id                                 [delete: restrict, update: cascade]
+Ref fk_employee_user:            employee.user_id                              - app_user.user_id                             [delete: set null, update: cascade]
+Ref fk_employee_dept:            employee.department_id                        > department.department_id                     [delete: restrict, update: cascade]
+
+// --- Processes & Workstations (2 FKs) ---
+Ref fk_process_dept:             process.department_id                         > department.department_id                     [delete: restrict, update: cascade]
+Ref fk_workstation_process:      workstation.process_id                        > process.process_id                          [delete: restrict, update: cascade]
+
+// --- Competency (2 FKs) ---
+Ref fk_competency_employee:      competency.employee_id                        > employee.employee_id                        [delete: restrict, update: cascade]
+Ref fk_competency_process:       competency.process_id                         > process.process_id                          [delete: restrict, update: cascade]
+
+// --- Assessments (3 FKs) ---
+Ref fk_assessment_competency:    competency_assessment.competency_id           > competency.competency_id                    [delete: restrict, update: cascade]
+Ref fk_assessment_user:          competency_assessment.assessed_by_user_id     > app_user.user_id                            [delete: restrict, update: cascade]
+Ref fk_assessment_exec:          competency_assessment.execution_record_id     > execution_record.execution_record_id         [delete: set null, update: cascade]
+
+// --- Eligibility & Availability (3 FKs) ---
+Ref fk_eligibility_employee:     employee_process_eligibility.employee_id      > employee.employee_id                        [delete: restrict, update: cascade]
+Ref fk_eligibility_process:      employee_process_eligibility.process_id       > process.process_id                          [delete: restrict, update: cascade]
+Ref fk_availability_employee:    employee_availability.employee_id             > employee.employee_id                        [delete: restrict, update: cascade]
+
+// --- Operational Needs (1 FK) ---
+Ref fk_need_process:             operational_need.process_id                   > process.process_id                          [delete: restrict, update: cascade]
+
+// --- Candidate Actions & Constraint Checks (5 FKs) ---
+Ref fk_action_employee:          candidate_action.employee_id                  > employee.employee_id                        [delete: restrict, update: cascade]
+Ref fk_action_process:           candidate_action.process_id                   > process.process_id                          [delete: restrict, update: cascade]
+Ref fk_action_trainer:           candidate_action.trainer_employee_id          > employee.employee_id                        [delete: set null, update: cascade]
+Ref fk_check_action:             action_constraint_check.candidate_action_id   > candidate_action.candidate_action_id        [delete: cascade, update: cascade]
+Ref fk_check_rule:               action_constraint_check.constraint_id         > constraint_rule.constraint_id               [delete: restrict, update: cascade]
+
+// --- Plans, Decisions, Execution (6 FKs) ---
+Ref fk_plan_config:              monthly_plan.config_id                        > scoring_configuration.config_id              [delete: restrict, update: cascade]
+Ref fk_planitem_plan:            monthly_plan_item.monthly_plan_id             > monthly_plan.monthly_plan_id                [delete: cascade, update: cascade]
+Ref fk_planitem_action:          monthly_plan_item.candidate_action_id         > candidate_action.candidate_action_id        [delete: restrict, update: cascade]
+Ref fk_decision_action:          supervisor_decision.candidate_action_id       - candidate_action.candidate_action_id        [delete: restrict, update: cascade]
+Ref fk_decision_user:            supervisor_decision.decided_by_user_id        > app_user.user_id                            [delete: restrict, update: cascade]
+Ref fk_execrecord_decision:      execution_record.decision_id                  > supervisor_decision.decision_id             [delete: restrict, update: cascade]
+
+// ═════════════════════════════════════════════════════════════
+// Table Groups (logical domains)
+// ═════════════════════════════════════════════════════════════
+
+TableGroup identity_and_organization [color: #3498db] {
+  role
+  app_user
+  department
+  employee
+}
+
+TableGroup processes_and_workstations [color: #2ecc71] {
+  process
+  workstation
+  competency
+}
+
+TableGroup assessments_eligibility_availability [color: #9b59b6] {
+  competency_assessment
+  employee_process_eligibility
+  employee_availability
+}
+
+TableGroup operational_configuration [color: #f39c12] {
+  operational_need
+  scoring_configuration
+  constraint_rule
+}
+
+TableGroup candidate_actions_and_checks [color: #e74c3c] {
+  candidate_action
+  action_constraint_check
+}
+
+TableGroup plans_decisions_execution [color: #1abc9c] {
+  monthly_plan
+  monthly_plan_item
+  supervisor_decision
+  execution_record
+}

@@ -1,0 +1,30 @@
+// ============================================================
+// FYP2 — Physical Database ERD (including Prisma internals)
+// ============================================================
+// This file extends fyp2-complete-erd.dbml with the Prisma
+// internal migration-tracking table. The _prisma_migrations
+// table is NOT part of the FYP1 application ERD.
+// ============================================================
+
+// ─── Prisma Internal Table ──────────────────────────────────
+
+Table _prisma_migrations [headercolor: #95a5a6] {
+  id varchar(36) [pk, note: 'UUID primary key']
+  checksum varchar(64) [not null]
+  finished_at "timestamp(3)" [null]
+  migration_name varchar(255) [not null]
+  logs text [null]
+  rolled_back_at "timestamp(3)" [null]
+  started_at "timestamp(3)" [not null, default: `CURRENT_TIMESTAMP`]
+  applied_steps_count integer [not null, default: 0]
+
+  Note: 'Prisma ORM internal migration tracking (not part of the application ERD)'
+}
+
+TableGroup prisma_internal [color: #95a5a6] {
+  _prisma_migrations
+}
+
+// ─── All 19 application tables follow (same as fyp2-complete-erd.dbml) ───
+// To use: paste the contents of fyp2-complete-erd.dbml below this line,
+// or combine both files when pasting into dbdiagram.io.
