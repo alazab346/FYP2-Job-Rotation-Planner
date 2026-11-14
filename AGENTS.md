@@ -61,7 +61,7 @@ The layout follows TECH_STACK.md §7 where it differs from earlier proposals (`a
 7. Competency scale is 0–4: 0 not required, 1 basic knowledge, 2 works with support, 3 works independently, 4 independent and can train others.
 8. Preserve separate **current** and **target** levels for every Employee × Process pair.
 9. The qualified-backup threshold (provisionally 3) is **configurable**, never hard-coded. Scoring weights and normalisation come from `scoring_configuration`, never hard-coded.
-10. Label all provisional or generated pilot data as synthetic (`data_origin = 'synthetic'`).
+10. Label all provisional or generated pilot data as synthetic (`data_origin = synthetic`) in dataset provenance documentation (`datasets/README.md` and the provenance file in `datasets/seed/`). Do not add a `data_origin` column to the FYP1 ERD or database schema without approval (decision D-13).
 11. Never present generated data as actual HICOM Engineering information.
 12. Keep datasets traceable to their original sources.
 13. Enforce authentication and authorisation on the backend; the client is never the enforcement point. An Employee can read only their own records.
@@ -86,7 +86,7 @@ Also: skill gap (`max(0, Target − Current)`) and coverage deficit (`max(0, Req
 - Files in `datasets/` (ALWABP, O*NET CSVs, `archive.zip`) are original downloads: never delete, rename, overwrite or edit them. Derived data goes to `datasets/processed/` or `datasets/seed/`.
 - Provenance of every source (origin, licence, download date, version) is recorded in `datasets/README.md`.
 - Python scripts only write CSV; `prisma/seed.ts` loads the CSVs. Use a fixed random seed so output is reproducible.
-- Generated rows are synthetic and flagged as such. Real HICOM data may later replace them without schema changes.
+- Generated rows are synthetic; their origin is recorded in the provenance file (one row per seeded record, `data_origin = synthetic`), not in a database column (D-13). Real HICOM data may later replace them without schema changes.
 - Do not commit raw/source archives or any sensitive company data.
 
 ## 7. Security

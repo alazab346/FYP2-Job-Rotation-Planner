@@ -50,10 +50,14 @@ datasets/raw/*
 !datasets/raw/.gitkeep
 datasets/processed/*
 !datasets/processed/.gitkeep
-# datasets/seed/ is tracked (approved synthetic seed files only)
+# datasets/seed/ and datasets/fixtures/: generated data stays local until the ALWABP / O*NET
+# redistribution review is complete (decision D-24). Only the folder placeholder is tracked.
+datasets/seed/*
+!datasets/seed/.gitkeep
 
 # Private academic reference documents (FYP1 report, TECH_STACK.md)
 fyp1-files/
+FYP1_REQUIREMENTS_SUMMARY.md
 
 # Archives and downloaded dataset files anywhere
 *.zip
@@ -63,7 +67,6 @@ fyp1-files/
 *.tar.gz
 *.tgz
 datasets/**/*.csv
-!datasets/seed/**/*.csv
 
 # Keys, tokens, credentials
 *.pem
