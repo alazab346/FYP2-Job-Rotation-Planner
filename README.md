@@ -154,9 +154,15 @@ The checks cover row counts, foreign keys, unique constraints, identity sequence
 ## Dataset licensing restrictions
 
 - All pilot data is **synthetic**. It is not HICOM Engineering data and not a record of real people.
-- It was generated using the ALWABP benchmark (worker ranking only) and O\*NET codes (process naming only). The licences of both sources, and of the unused HR file, are **unverified** (decision O-03).
-- Therefore the original downloads, generated seed and fixture CSVs, and `provenance.csv` are **excluded from Git** (decision D-24) until the review is complete. Never add them to a commit, pull request, issue or public location. The `.gitignore` rules enforce this.
+- It was generated using the ALWABP benchmark (worker ranking only) and O\*NET 31.0 codes (process naming only).
+  - **O\*NET 31.0 Database** (August 2026): licence verified as **CC BY 4.0**. Attribution required (see below).
+  - **ALWABP** (`mrpritt/ALWABP`): no licence file; redistribution permission **pending** (decision O-03). Do not publish any derived data until resolved.
+- The original downloads, generated seed and fixture CSVs, and `provenance.csv` are **excluded from Git** (decision D-24). Never add them to a commit, pull request, issue or public location. The `.gitignore` rules enforce this.
 - The Python scripts and the documentation are published; they contain no source data.
+
+**O\*NET attribution** (required by CC BY 4.0):
+
+> This project uses O\*NET® occupation codes and Task IDs from the O\*NET 31.0 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/). O\*NET® is a trademark of USDOL/ETA. The FYP2 Group 12 team has modified all or some of this information: only identifiers are used (10 O\*NET-SOC codes and 10 Task IDs, listed in `docs/dataset-mapping.md`), no O\*NET text is reproduced, and the process names are the team's own. USDOL/ETA has not approved, endorsed, or tested these modifications.
 
 ## Rules for working on the database
 

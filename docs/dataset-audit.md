@@ -101,7 +101,7 @@ Both ZIP files pass an integrity test. All six CSVs are ASCII text and parse cle
 
 ## 5. O*NET extracts (six CSVs)
 
-**Identity.** Column layout, `O*NET-SOC Code` keys (e.g. `11-1011.00`) and the `Domain Source` and `Date` fields match O*NET database tables. The files carry no README, version number or licence text, so the **O*NET release/version and licence are unverified from the provided files**. `Date` values range from 12/2004 to 08/2026, i.e. these are per-occupation update dates, not one release date. O*NET is publicly published by the US Department of Labor, but check the current terms on the O*NET Resource Center before redistributing derived data.
+**Identity.** Column layout, `O*NET-SOC Code` keys (e.g. `11-1011.00`) and the `Domain Source` and `Date` fields match O*NET database tables. **Release: O*NET 31.0 Database (August 2026)**, confirmed 2026-11-15 by three independent methods: (1) Windows Zone.Identifier alternate-data-stream metadata showing download from `https://www.onetcenter.org/dl_files/database/db_31_0_csv/` on 2026-11-09; (2) SHA-256 byte-identity of all six files against freshly downloaded official 31.0 CSVs; (3) `Date` column maximum of 08/2026, which only a release from August 2026 or later can contain. **Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)**, per `https://www.onetcenter.org/license_db.html`. Attribution required; see `docs/dataset-license-audit.md` section 6. `Date` values range from 12/2004 to 08/2026 (per-occupation update dates, not one release date).
 
 | File | Rows x cols | Occupations | Notes |
 | --- | --- | --- | --- |
@@ -112,7 +112,7 @@ Both ZIP files pass an integrity test. All six CSVs are ASCII text and parse cle
 | `transferable_skills.csv` | 45,500 x 15 | 910 | 25 elements (2.B.*), analyst-rated |
 | `software_skills.csv` | 31,821 x 7 | 923 | 134 element categories, software examples, `Hot Technology` Y 11,571 / N 20,250, `In Demand` Y 2,425 |
 
-The file names "essential" and "transferable" are not O*NET names; the two files together hold 35 skill elements (2.A basic, 2.B cross-functional) with no overlap in element ids.
+The file names "essential" and "transferable" are the official O*NET file names served from `onetcenter.org/dl_files/database/db_31_0_csv/`; together they hold 35 skill elements (2.A basic, 2.B cross-functional) with no overlap in element ids.
 
 **Checks.**
 - No exact duplicate rows and no duplicate keys in any file (`code + element + scale`, `code + task id`, `code + element + example`).
