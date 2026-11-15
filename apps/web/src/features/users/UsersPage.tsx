@@ -86,7 +86,7 @@ export function UsersPage() {
       <PageHeader
         kicker="ADMINISTRATION"
         title="User accounts"
-        description="Create accounts, assign roles and deactivate access. Deactivated accounts can no longer sign in; nothing is deleted."
+        description="Create accounts, assign roles, reset passwords and deactivate access. Deactivated accounts can no longer sign in and can be reactivated later."
       />
 
       <Card>
