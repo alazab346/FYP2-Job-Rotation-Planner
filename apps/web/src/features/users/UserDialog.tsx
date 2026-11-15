@@ -21,6 +21,7 @@ import {
   type UserUpdateValues,
 } from "./schemas";
 import type { UserRow } from "./UsersPage";
+import { PasswordInput } from "@/components/PasswordInput";
 
 interface Props {
   open: boolean;
@@ -114,10 +115,10 @@ function CreateUserDialog({ open, onOpenChange, roles, employees }: Props) {
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Temporary password" htmlFor="user-password" error={errors.password?.message}>
-          <Input id="user-password" type="password" autoComplete="new-password" aria-invalid={!!errors.password} {...form.register("password")} />
+          <PasswordInput id="user-password" autoComplete="new-password" aria-invalid={!!errors.password} {...form.register("password")} />
         </FormField>
         <FormField label="Confirm password" htmlFor="user-confirm" error={errors.confirmPassword?.message}>
-          <Input id="user-confirm" type="password" autoComplete="new-password" aria-invalid={!!errors.confirmPassword} {...form.register("confirmPassword")} />
+          <PasswordInput id="user-confirm" autoComplete="new-password" aria-invalid={!!errors.confirmPassword} {...form.register("confirmPassword")} />
         </FormField>
       </div>
     </FormDialog>

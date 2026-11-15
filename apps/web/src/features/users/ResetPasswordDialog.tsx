@@ -1,12 +1,12 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/FormField";
 import { notifyError } from "@/components/crud/hooks";
 import { FormDialog } from "@/components/crud/kit";
 import { useResetUserPassword } from "@/api/queries";
 import { newPasswordSchema, type NewPasswordValues } from "./schemas";
+import { PasswordInput } from "@/components/PasswordInput";
 
 /** D-35: an Administrator sets a temporary password; the user must change it at the next sign-in. */
 export function ResetPasswordDialog({
@@ -49,10 +49,10 @@ export function ResetPasswordDialog({
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Temporary password" htmlFor="reset-password" error={errors.newPassword?.message}>
-          <Input id="reset-password" type="password" autoComplete="new-password" autoFocus aria-invalid={!!errors.newPassword} {...form.register("newPassword")} />
+          <PasswordInput id="reset-password" autoComplete="new-password" autoFocus aria-invalid={!!errors.newPassword} {...form.register("newPassword")} />
         </FormField>
         <FormField label="Confirm password" htmlFor="reset-confirm" error={errors.confirmPassword?.message}>
-          <Input id="reset-confirm" type="password" autoComplete="new-password" aria-invalid={!!errors.confirmPassword} {...form.register("confirmPassword")} />
+          <PasswordInput id="reset-confirm" autoComplete="new-password" aria-invalid={!!errors.confirmPassword} {...form.register("confirmPassword")} />
         </FormField>
       </div>
     </FormDialog>
