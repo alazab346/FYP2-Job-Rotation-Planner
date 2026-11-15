@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/
 import { fetchHealth } from "./client";
 import * as api from "./mock/server";
 import * as masterData from "./master-data";
+import * as users from "./users";
 import * as planning from "./mock/planning";
 
 export const queryKeys = {
@@ -45,8 +46,8 @@ export const useProcesses = () => useQuery({ queryKey: queryKeys.processes, quer
 export const useWorkstations = () => useQuery({ queryKey: queryKeys.workstations, queryFn: masterData.getWorkstations });
 export const useEmployees = () => useQuery({ queryKey: queryKeys.employees, queryFn: masterData.getEmployees });
 export const useCompetencies = () => useQuery({ queryKey: queryKeys.competencies, queryFn: api.getCompetencies });
-export const useRoles = () => useQuery({ queryKey: queryKeys.roles, queryFn: api.getRoles, staleTime: Infinity });
-export const useUsers = () => useQuery({ queryKey: queryKeys.users, queryFn: api.getUsers });
+export const useRoles = () => useQuery({ queryKey: queryKeys.roles, queryFn: users.getRoles, staleTime: Infinity });
+export const useUsers = () => useQuery({ queryKey: queryKeys.users, queryFn: users.getUsers });
 
 // ---------------------------------------------------------------- writes
 
@@ -106,21 +107,21 @@ export const useSetWorkstationActive = () =>
 
 // Account changes can link/unlink employee records, so both lists refresh.
 export const useCreateUser = () =>
-  useInvalidatingMutation((input: api.UserCreateInput) => api.createUser(input), [queryKeys.users, queryKeys.employees]);
+  useInvalidatingMutation((input: api.UserCreateInput) => users.createUser(input), [queryKeys.users, queryKeys.employees]);
 export const useUpdateUser = () =>
   useInvalidatingMutation(
     ({ id, input, actingUserId }: Update<api.UserUpdateInput> & { actingUserId: number }) =>
-      api.updateUser(id, input, actingUserId),
+      users.updateUser(id, input, actingUserId),
     [queryKeys.users, queryKeys.employees],
   );
 export const useSetUserActive = () =>
   useInvalidatingMutation(
     ({ id, isActive, actingUserId }: StatusChange & { actingUserId: number }) =>
-      api.setUserActive(id, isActive, actingUserId),
+      users.setUserActive(id, isActive, actingUserId),
     [queryKeys.users],
   );
 export const useRegisterEmployee = () =>
-  useInvalidatingMutation((input: api.RegistrationInput) => api.registerEmployee(input), [queryKeys.users, queryKeys.employees]);
+  useInvalidatingMutation((input: api.RegistrationInput) => users.registerEmployee(input), [queryKeys.users, queryKeys.employees]);
 
 // ---------------------------------------------------------------- planning inputs (FR-26, FR-27, FR-30)
 

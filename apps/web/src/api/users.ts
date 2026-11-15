@@ -1,0 +1,29 @@
+// User accounts and roles (FR-1 to FR-4) through the real API, or the
+// in-browser mock when VITE_AUTH_MODE=mock.
+import type { AppUser, Role } from "@job-planner/shared";
+import { authMode } from "./auth";
+import { apiRequest } from "./http";
+import * as mock from "./mock/server";
+import type { RegistrationInput, UserCreateInput, UserUpdateInput } from "./mock/server";
+
+const real = authMode === "api";
+
+export const getRoles = () => (real ? apiRequest<Role[]>("/roles") : mock.getRoles());
+export const getUsers = () => (real ? apiRequest<AppUser[]>("/users") : mock.getUsers());
+
+export const createUser = (input: UserCreateInput) =>
+  real ? apiRequest<AppUser>("/users", { method: "POST", body: input }) : mock.createUser(input);
+
+/** The server takes the acting user from the session; `actingUserId` is only used by the mock. */
+export const updateUser = (id: number, input: UserUpdateInput, actingUserId: number) =>
+  real ? apiRequest<AppUser>(`/users/${id}`, { method: "PATCH", body: input }) : mock.updateUser(id, input, actingUserId);
+
+export const setUserActive = (id: number, isActive: boolean, actingUserId: number) =>
+  real
+    ? apiRequest<AppUser>(`/users/${id}/status`, { method: "PATCH", body: { isActive } })
+    : mock.setUserActive(id, isActive, actingUserId);
+
+export const registerEmployee = (input: RegistrationInput) =>
+  real
+    ? apiRequest<{ loginIdentifier: string }>("/auth/register", { method: "POST", body: input })
+    : mock.registerEmployee(input);

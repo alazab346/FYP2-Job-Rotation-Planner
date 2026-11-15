@@ -1,0 +1,178 @@
+// User accounts and roles (FR-1 to FR-4).
+// Administrator: list, create, change role/linked employee, activate/deactivate.
+// Public: employee self-registration onto an EXISTING employee record (FR-4).
+// Passwords are bcrypt-hashed and never returned.
+import { Router } from "express";
+import bcrypt from "bcrypt";
+import { z } from "zod";
+import type { AppUser, Prisma } from "@prisma/client";
+import { HttpError } from "../lib/http-error.js";
+import { prisma } from "../lib/prisma.js";
+import { idParam, statusSchema } from "../lib/validation.js";
+import { requireAuth, requireRole } from "../middleware/auth.js";
+import { rateLimit } from "../middleware/rate-limit.js";
+
+export const usersRouter = Router();
+const adminOnly = [requireAuth, requireRole("Administrator")];
+
+const SALT_ROUNDS = 10;
+const user = (u: AppUser) => ({
+  userId: u.userId,
+  roleId: u.roleId,
+  loginIdentifier: u.loginIdentifier,
+  accountStatus: u.accountStatus,
+});
+
+const loginIdentifierField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9._-]{3,30}$/, "Login ID must be 3–30 characters: a–z, 0–9, dot, dash or underscore.");
+// bcrypt only uses the first 72 bytes, so longer passwords are refused.
+const passwordField = z
+  .string()
+  .min(8, "Use at least 8 characters.")
+  .max(72, "Use 72 characters or fewer.")
+  .regex(/[A-Za-z]/, "Include at least one letter.")
+  .regex(/\d/, "Include at least one number.");
+const employeeLink = z.number().int().positive().nullable();
+
+async function roleIdFor(name: "Administrator" | "Supervisor" | "Employee") {
+  const role = await prisma.role.findFirst({ where: { roleName: name } });
+  if (!role) throw new Error(`Role ${name} is missing from the database.`);
+  return role.roleId;
+}
+
+async function assertLoginFree(loginIdentifier: string) {
+  if (await prisma.appUser.findUnique({ where: { loginIdentifier } }))
+    throw new HttpError(409, "This login ID is already taken.");
+}
+
+/** The employee record exists, is active and is not linked to a different account. */
+async function assertLinkable(employeeId: number, userId: number | null) {
+  const e = await prisma.employee.findUnique({ where: { employeeId } });
+  if (!e) throw new HttpError(400, "Employee record not found.");
+  if (!e.isActive) throw new HttpError(409, "That employee record is inactive.");
+  if (e.userId !== null && e.userId !== userId) throw new HttpError(409, "That employee already has an account.");
+}
+
+/** Makes `employeeId` (or nothing) the only employee record linked to `userId`. */
+async function linkEmployee(tx: Prisma.TransactionClient, userId: number, employeeId: number | null) {
+  await tx.employee.updateMany({ where: { userId, NOT: { employeeId: employeeId ?? -1 } }, data: { userId: null } });
+  if (employeeId !== null) await tx.employee.update({ where: { employeeId }, data: { userId } });
+}
+
+const activeAdminCount = async (adminRoleId: number) =>
+  prisma.appUser.count({ where: { roleId: adminRoleId, accountStatus: "active" } });
+
+// ---------------------------------------------------------------- roles
+
+usersRouter.get("/roles", requireAuth, async (_req, res) => {
+  res.json(await prisma.role.findMany({ orderBy: { roleId: "asc" } }));
+});
+
+// ---------------------------------------------------------------- accounts (Administrator)
+
+usersRouter.get("/users", ...adminOnly, async (_req, res) => {
+  const rows = await prisma.appUser.findMany({ orderBy: { userId: "asc" } });
+  res.json(rows.map(user));
+});
+
+const createInput = z.object({
+  loginIdentifier: loginIdentifierField,
+  roleId: z.number().int().positive(),
+  employeeId: employeeLink,
+  password: passwordField,
+});
+
+usersRouter.post("/users", ...adminOnly, async (req, res) => {
+  const input = createInput.parse(req.body);
+  if (!(await prisma.role.findUnique({ where: { roleId: input.roleId } }))) throw new HttpError(400, "Role not found.");
+  if (input.roleId === (await roleIdFor("Employee")) && input.employeeId === null)
+    throw new HttpError(400, "An Employee account must be linked to an employee record.");
+  await assertLoginFree(input.loginIdentifier);
+  if (input.employeeId !== null) await assertLinkable(input.employeeId, null);
+
+  const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
+  const created = await prisma.$transaction(async (tx) => {
+    const u = await tx.appUser.create({
+      data: { loginIdentifier: input.loginIdentifier, roleId: input.roleId, passwordHash, accountStatus: "active" },
+    });
+    await linkEmployee(tx, u.userId, input.employeeId);
+    return u;
+  });
+  res.status(201).json(user(created));
+});
+
+const updateInput = z.object({ roleId: z.number().int().positive(), employeeId: employeeLink });
+
+usersRouter.patch("/users/:id", ...adminOnly, async (req, res) => {
+  const id = idParam(req.params.id);
+  const input = updateInput.parse(req.body);
+  const existing = await prisma.appUser.findUnique({ where: { userId: id } });
+  if (!existing) throw new HttpError(404, "Account not found.");
+  if (!(await prisma.role.findUnique({ where: { roleId: input.roleId } }))) throw new HttpError(400, "Role not found.");
+  if (input.roleId === (await roleIdFor("Employee")) && input.employeeId === null)
+    throw new HttpError(400, "An Employee account must be linked to an employee record.");
+  if (input.employeeId !== null) await assertLinkable(input.employeeId, id);
+
+  const adminRoleId = await roleIdFor("Administrator");
+  if (existing.roleId === adminRoleId && input.roleId !== adminRoleId) {
+    if (id === req.user!.userId) throw new HttpError(409, "You cannot remove your own Administrator role.");
+    if (existing.accountStatus === "active" && (await activeAdminCount(adminRoleId)) <= 1)
+      throw new HttpError(409, "At least one active Administrator is required.");
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const u = await tx.appUser.update({ where: { userId: id }, data: { roleId: input.roleId } });
+    await linkEmployee(tx, id, input.employeeId);
+    return u;
+  });
+  res.json(user(updated));
+});
+
+usersRouter.patch("/users/:id/status", ...adminOnly, async (req, res) => {
+  const id = idParam(req.params.id);
+  const { isActive } = statusSchema.parse(req.body);
+  const existing = await prisma.appUser.findUnique({ where: { userId: id } });
+  if (!existing) throw new HttpError(404, "Account not found.");
+  if (!isActive) {
+    if (id === req.user!.userId) throw new HttpError(409, "You cannot deactivate your own account.");
+    const adminRoleId = await roleIdFor("Administrator");
+    if (existing.roleId === adminRoleId && (await activeAdminCount(adminRoleId)) <= 1)
+      throw new HttpError(409, "At least one active Administrator is required.");
+  }
+  const updated = await prisma.appUser.update({
+    where: { userId: id },
+    data: { accountStatus: isActive ? "active" : "inactive" },
+  });
+  res.json(user(updated));
+});
+
+// ---------------------------------------------------------------- self-registration (FR-4, public)
+
+const registrationInput = z.object({
+  employeeId: z.number().int().positive(),
+  fullName: z.string().trim().min(1).max(100),
+  loginIdentifier: loginIdentifierField,
+  password: passwordField,
+});
+
+usersRouter.post("/auth/register", rateLimit({ max: 10, windowMs: 15 * 60_000 }), async (req, res) => {
+  const input = registrationInput.parse(req.body);
+  const employee = await prisma.employee.findUnique({ where: { employeeId: input.employeeId } });
+  // Same message for "not found" and "name mismatch", so the form cannot be used to probe records.
+  if (!employee || employee.name.trim().toLowerCase() !== input.fullName.toLowerCase())
+    throw new HttpError(400, "No employee record matches that employee number and name. Check with your administrator.");
+  await assertLinkable(employee.employeeId, null);
+  await assertLoginFree(input.loginIdentifier);
+
+  const [roleId, passwordHash] = await Promise.all([roleIdFor("Employee"), bcrypt.hash(input.password, SALT_ROUNDS)]);
+  await prisma.$transaction(async (tx) => {
+    const u = await tx.appUser.create({
+      data: { loginIdentifier: input.loginIdentifier, roleId, passwordHash, accountStatus: "active" },
+    });
+    await linkEmployee(tx, u.userId, employee.employeeId);
+  });
+  res.status(201).json({ loginIdentifier: input.loginIdentifier });
+});
