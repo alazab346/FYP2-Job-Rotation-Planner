@@ -92,7 +92,7 @@ export function RowActions({
   /** True when the user may not change this record (no permission). */
   hidden?: boolean;
   /** More menu entries shown before Deactivate, e.g. "Reset password". */
-  extraItems?: { label: string; icon: ReactNode; onSelect: () => void }[];
+  extraItems?: { label: string; icon: ReactNode; onSelect: () => void; destructive?: boolean }[];
 }) {
   if (hidden) return null;
   return (
@@ -108,7 +108,7 @@ export function RowActions({
           Edit
         </DropdownMenuItem>
         {extraItems.map((item) => (
-          <DropdownMenuItem key={item.label} onSelect={item.onSelect}>
+          <DropdownMenuItem key={item.label} onSelect={item.onSelect} variant={item.destructive ? "destructive" : "default"}>
             {item.icon}
             {item.label}
           </DropdownMenuItem>

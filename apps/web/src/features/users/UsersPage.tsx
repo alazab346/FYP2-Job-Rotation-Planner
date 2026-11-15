@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { AppUser, RoleName } from "@job-planner/shared";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { employeeCode, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { UserDialog } from "./UserDialog";
 import { ResetPasswordDialog } from "./ResetPasswordDialog";
+import { DeleteUserDialog } from "./DeleteUserDialog";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
 
@@ -42,6 +43,7 @@ export function UsersPage() {
   const setActive = useSetUserActive();
   const dialog = useEditDialog<UserRow>();
   const [resetting, setResetting] = useState<AppUser | null>(null);
+  const [deleting, setDeleting] = useState<UserRow | null>(null);
 
   const rows = useMemo<UserRow[] | undefined>(() => {
     if (!users.data || !roles.data) return undefined;
@@ -180,7 +182,10 @@ export function UsersPage() {
                         extraItems={
                           row.user.userId === me?.userId
                             ? []
-                            : [{ label: "Reset password", icon: <KeyRound />, onSelect: () => setResetting(row.user) }]
+                            : [
+                                { label: "Reset password", icon: <KeyRound />, onSelect: () => setResetting(row.user) },
+                                { label: "Delete…", icon: <Trash2 />, onSelect: () => setDeleting(row), destructive: true },
+                              ]
                         }
                       />
                     </TableCell>
@@ -189,14 +194,19 @@ export function UsersPage() {
               )}
             </TableBody>
           </Table>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Accounts are never deleted: deactivate them instead, so their history stays intact. Use "Show inactive" to
-            see deactivated accounts. Employee accounts are always linked to one employee record. Employees can also register themselves from the
-            sign-in page using their employee number.
-          </p>
         </CardContent>
       </Card>
 
+      {deleting && (
+        <DeleteUserDialog
+          account={deleting.user}
+          onClose={() => setDeleting(null)}
+          onToggleActive={() => {
+            toggleActive(deleting);
+            setDeleting(null);
+          }}
+        />
+      )}
       <ResetPasswordDialog key={resetting?.userId ?? 0} account={resetting} onOpenChange={(open) => !open && setResetting(null)} />
       <UserDialog
         key={dialog.version}
