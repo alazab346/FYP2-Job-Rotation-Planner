@@ -267,3 +267,7 @@ export const useResetUserPassword = () =>
     ({ id, newPassword }: { id: number; newPassword: string }) => users.resetUserPassword(id, newPassword),
     [queryKeys.users],
   );
+export const useDeletionCheck = (id: number | null) =>
+  useQuery({ queryKey: ["users", id, "deletion-check"], queryFn: () => users.getDeletionCheck(id!), enabled: id !== null, staleTime: 0 });
+export const useDeleteUser = () =>
+  useInvalidatingMutation((id: number) => users.deleteUser(id), [queryKeys.users, queryKeys.employees]);

@@ -33,3 +33,18 @@ export const resetUserPassword = (id: number, newPassword: string) =>
   real
     ? apiRequest<AppUser>(`/users/${id}/password`, { method: "POST", body: { newPassword } })
     : Promise.reject(new Error("Not available in mock mode."));
+
+export interface DeletionCheck {
+  assessments: number;
+  decisions: number;
+  linkedEmployee: { employeeId: number; name: string } | null;
+  canDelete: boolean;
+}
+
+/** What deleting would affect (D-36). */
+export const getDeletionCheck = (id: number) =>
+  real ? apiRequest<DeletionCheck>(`/users/${id}/deletion-check`) : Promise.reject(new Error("Not available in mock mode."));
+
+/** Permanently deletes an account without recorded history (D-36). */
+export const deleteUser = (id: number) =>
+  real ? apiRequest<void>(`/users/${id}`, { method: "DELETE" }) : Promise.reject(new Error("Not available in mock mode."));

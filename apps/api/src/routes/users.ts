@@ -209,3 +209,54 @@ usersRouter.post("/auth/register", rateLimit({ max: 10, windowMs: 15 * 60_000 })
   });
   res.status(201).json({ loginIdentifier: input.loginIdentifier });
 });
+
+// ---------------------------------------------------------------- permanent deletion (D-36)
+
+/**
+ * What deleting this account would affect. An account that recorded
+ * assessments or decided recommendations can't be deleted: that history must
+ * keep its author (NFR-4), so it can only be deactivated.
+ */
+async function deletionImpact(id: number) {
+  const [assessments, decisions, employee] = await Promise.all([
+    prisma.competencyAssessment.count({ where: { assessedByUserId: id } }),
+    prisma.supervisorDecision.count({ where: { decidedByUserId: id } }),
+    prisma.employee.findUnique({ where: { userId: id }, select: { employeeId: true, name: true } }),
+  ]);
+  return { assessments, decisions, linkedEmployee: employee, canDelete: assessments === 0 && decisions === 0 };
+}
+
+async function assertDeletable(id: number, actingUserId: number) {
+  const existing = await prisma.appUser.findUnique({ where: { userId: id } });
+  if (!existing) throw new HttpError(404, "Account not found.");
+  if (id === actingUserId) throw new HttpError(409, "You cannot delete your own account.");
+  const adminRoleId = await roleIdFor("Administrator");
+  if (existing.roleId === adminRoleId && existing.accountStatus === "active" && (await activeAdminCount(adminRoleId)) <= 1)
+    throw new HttpError(409, "At least one active Administrator is required.");
+  return existing;
+}
+
+/** GET /api/users/:id/deletion-check (users.manage): shown in the confirmation dialog before deleting. */
+usersRouter.get("/users/:id/deletion-check", ...adminOnly, async (req, res) => {
+  const id = idParam(req.params.id);
+  await assertDeletable(id, req.user!.userId);
+  res.json(await deletionImpact(id));
+});
+
+/**
+ * DELETE /api/users/:id (users.manage): permanently removes an account that has
+ * no recorded history. Its employee record stays and is simply unlinked.
+ */
+usersRouter.delete("/users/:id", ...adminOnly, async (req, res) => {
+  const id = idParam(req.params.id);
+  await assertDeletable(id, req.user!.userId);
+  const impact = await deletionImpact(id);
+  if (!impact.canDelete)
+    throw new HttpError(
+      409,
+      `This account recorded ${impact.assessments} assessment(s) and ${impact.decisions} plan decision(s). ` +
+        "Deleting it would remove who did that work, so deactivate it instead.",
+    );
+  await prisma.appUser.delete({ where: { userId: id } }); // employee.user_id is set to NULL by the database
+  res.status(204).end();
+});
