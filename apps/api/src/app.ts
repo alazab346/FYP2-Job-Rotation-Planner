@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
+import { masterDataRouter } from "./routes/master-data.js";
 
 export function createApp() {
   const app = express();
@@ -30,6 +31,7 @@ export function createApp() {
 
   app.use("/api", healthRouter);
   app.use("/api", authRouter);
+  app.use("/api", masterDataRouter);
 
   app.use(notFound);
   app.use(errorHandler);

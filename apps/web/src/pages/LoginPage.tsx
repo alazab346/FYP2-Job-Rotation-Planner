@@ -26,6 +26,7 @@ const demoAccounts =
     ? [
         { loginIdentifier: "test-administrator", role: "Administrator" },
         { loginIdentifier: "test-supervisor", role: "Supervisor" },
+        { loginIdentifier: "test-employee", role: "Employee" }, // added by `pnpm db:seed:dev`
       ]
     : [
         { loginIdentifier: "admin", role: "Administrator" },

@@ -24,9 +24,13 @@ async function main() {
 
   // 1. Row counts
   console.log("--- Row counts ---");
+  // prisma/seed-dev.ts may add one development login (test-employee); it is
+  // counted separately so the dataset checks stay exact.
+  const devEmployeeLogin = (await prisma.appUser.count({ where: { loginIdentifier: "test-employee" } })) > 0 ? 1 : 0;
+  if (devEmployeeLogin) console.log("  (dev seed detected: test-employee login is included in app_user)");
   const counts: Record<string, { actual: number; expected: number }> = {
     role: { actual: await prisma.role.count(), expected: 3 },
-    app_user: { actual: await prisma.appUser.count(), expected: 2 },
+    app_user: { actual: await prisma.appUser.count(), expected: 2 + devEmployeeLogin },
     department: { actual: await prisma.department.count(), expected: 1 },
     employee: { actual: await prisma.employee.count(), expected: 19 },
     process: { actual: await prisma.process.count(), expected: 10 },
@@ -298,8 +302,8 @@ async function main() {
   const migrationRows: Array<{ migration_name: string; finished_at: Date | null }> =
     await prisma.$queryRaw`SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY started_at`;
   check(
-    "exactly 2 applied migrations",
-    migrationRows.length === 2,
+    "at least 2 applied migrations (0003+ are later schema changes)",
+    migrationRows.length >= 2,
     `${migrationRows.length} migrations`,
   );
   if (migrationRows.length >= 1) {

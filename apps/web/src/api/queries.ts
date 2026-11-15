@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { fetchHealth } from "./client";
 import * as api from "./mock/server";
+import * as masterData from "./master-data";
 import * as planning from "./mock/planning";
 
 export const queryKeys = {
@@ -39,10 +40,10 @@ export function useApiHealth() {
 
 // ---------------------------------------------------------------- reads
 
-export const useDepartments = () => useQuery({ queryKey: queryKeys.departments, queryFn: api.getDepartments });
-export const useProcesses = () => useQuery({ queryKey: queryKeys.processes, queryFn: api.getProcesses });
-export const useWorkstations = () => useQuery({ queryKey: queryKeys.workstations, queryFn: api.getWorkstations });
-export const useEmployees = () => useQuery({ queryKey: queryKeys.employees, queryFn: api.getEmployees });
+export const useDepartments = () => useQuery({ queryKey: queryKeys.departments, queryFn: masterData.getDepartments });
+export const useProcesses = () => useQuery({ queryKey: queryKeys.processes, queryFn: masterData.getProcesses });
+export const useWorkstations = () => useQuery({ queryKey: queryKeys.workstations, queryFn: masterData.getWorkstations });
+export const useEmployees = () => useQuery({ queryKey: queryKeys.employees, queryFn: masterData.getEmployees });
 export const useCompetencies = () => useQuery({ queryKey: queryKeys.competencies, queryFn: api.getCompetencies });
 export const useRoles = () => useQuery({ queryKey: queryKeys.roles, queryFn: api.getRoles, staleTime: Infinity });
 export const useUsers = () => useQuery({ queryKey: queryKeys.users, queryFn: api.getUsers });
@@ -67,39 +68,39 @@ type StatusChange = { id: number; isActive: boolean };
 export const useSaveDepartment = () =>
   useInvalidatingMutation(
     ({ id, input }: Partial<Update<api.DepartmentInput>> & { input: api.DepartmentInput }) =>
-      id ? api.updateDepartment(id, input) : api.createDepartment(input),
+      id ? masterData.updateDepartment(id, input) : masterData.createDepartment(input),
     [queryKeys.departments],
   );
 export const useSetDepartmentActive = () =>
-  useInvalidatingMutation(({ id, isActive }: StatusChange) => api.setDepartmentActive(id, isActive), [queryKeys.departments]);
+  useInvalidatingMutation(({ id, isActive }: StatusChange) => masterData.setDepartmentActive(id, isActive), [queryKeys.departments]);
 
 export const useSaveEmployee = () =>
   useInvalidatingMutation(
     ({ id, input }: Partial<Update<api.EmployeeInput>> & { input: api.EmployeeInput }) =>
-      id ? api.updateEmployee(id, input) : api.createEmployee(input),
+      id ? masterData.updateEmployee(id, input) : masterData.createEmployee(input),
     [queryKeys.employees],
   );
 export const useSetEmployeeActive = () =>
-  useInvalidatingMutation(({ id, isActive }: StatusChange) => api.setEmployeeActive(id, isActive), [queryKeys.employees]);
+  useInvalidatingMutation(({ id, isActive }: StatusChange) => masterData.setEmployeeActive(id, isActive), [queryKeys.employees]);
 
 export const useSaveProcess = () =>
   useInvalidatingMutation(
     ({ id, input }: Partial<Update<api.ProcessInput>> & { input: api.ProcessInput }) =>
-      id ? api.updateProcess(id, input) : api.createProcess(input),
+      id ? masterData.updateProcess(id, input) : masterData.createProcess(input),
     [queryKeys.processes],
   );
 export const useSetProcessActive = () =>
-  useInvalidatingMutation(({ id, isActive }: StatusChange) => api.setProcessActive(id, isActive), [queryKeys.processes]);
+  useInvalidatingMutation(({ id, isActive }: StatusChange) => masterData.setProcessActive(id, isActive), [queryKeys.processes]);
 
 export const useSaveWorkstation = () =>
   useInvalidatingMutation(
     ({ id, input }: Partial<Update<api.WorkstationInput>> & { input: api.WorkstationInput }) =>
-      id ? api.updateWorkstation(id, input) : api.createWorkstation(input),
+      id ? masterData.updateWorkstation(id, input) : masterData.createWorkstation(input),
     [queryKeys.workstations],
   );
 export const useSetWorkstationActive = () =>
   useInvalidatingMutation(
-    ({ id, isActive }: StatusChange) => api.setWorkstationActive(id, isActive),
+    ({ id, isActive }: StatusChange) => masterData.setWorkstationActive(id, isActive),
     [queryKeys.workstations],
   );
 
