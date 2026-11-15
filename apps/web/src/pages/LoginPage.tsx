@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandLockup } from "@/components/layout/BrandLockup";
 import { homePathFor, useAuth } from "@/auth/auth-context";
+import { authMode } from "@/api/auth";
 
 const loginSchema = z.object({
   loginIdentifier: z.string().trim().min(1, "Enter your login ID."),
@@ -18,11 +19,19 @@ const loginSchema = z.object({
 });
 type LoginValues = z.infer<typeof loginSchema>;
 
-const demoAccounts = [
-  { loginIdentifier: "admin", role: "Administrator" },
-  { loginIdentifier: "supervisor", role: "Supervisor" },
-  { loginIdentifier: "employee", role: "Employee" },
-] as const;
+// Synthetic test accounts. Real API: seeded by prisma/seed.ts, password = SEED_PASSWORD
+// from your .env. Mock mode: the in-browser demo accounts, password demo1234.
+const demoAccounts =
+  authMode === "api"
+    ? [
+        { loginIdentifier: "test-administrator", role: "Administrator" },
+        { loginIdentifier: "test-supervisor", role: "Supervisor" },
+      ]
+    : [
+        { loginIdentifier: "admin", role: "Administrator" },
+        { loginIdentifier: "supervisor", role: "Supervisor" },
+        { loginIdentifier: "employee", role: "Employee" },
+      ];
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -68,7 +77,8 @@ export function LoginPage() {
 
   function fillDemo(loginIdentifier: string) {
     form.setValue("loginIdentifier", loginIdentifier, { shouldValidate: true });
-    form.setValue("password", "demo1234", { shouldValidate: true });
+    if (authMode === "mock") form.setValue("password", "demo1234", { shouldValidate: true });
+    else form.setFocus("password");
   }
 
   return (
@@ -148,7 +158,15 @@ export function LoginPage() {
           <div className="rounded-lg border border-dashed bg-card/60 p-4 text-sm">
             <p className="font-semibold">Demo accounts (synthetic)</p>
             <p className="mb-3 text-xs text-muted-foreground">
-              Mock sign-in until the backend is ready. Password for all: <code className="font-semibold">demo1234</code>
+              {authMode === "api" ? (
+                <>
+                  Signs in through the API. Password: the <code className="font-semibold">SEED_PASSWORD</code> in your .env
+                </>
+              ) : (
+                <>
+                  Mock sign-in (VITE_AUTH_MODE=mock). Password for all: <code className="font-semibold">demo1234</code>
+                </>
+              )}
             </p>
             <div className="flex flex-wrap gap-2">
               {demoAccounts.map((account) => (
