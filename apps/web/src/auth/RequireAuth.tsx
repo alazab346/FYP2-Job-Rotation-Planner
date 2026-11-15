@@ -21,6 +21,8 @@ export function RequireAuth({ permission }: { permission?: PermissionKey }) {
   }
 
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // D-35: a temporary password must be replaced before anything else.
+  if (user.mustChangePassword && location.pathname !== "/account/password") return <Navigate to="/account/password" replace />;
   if (permission && !user.permissions.includes(permission)) {
     const home = homePathFor(user);
     // Avoid a redirect loop when the user may open nothing at all.

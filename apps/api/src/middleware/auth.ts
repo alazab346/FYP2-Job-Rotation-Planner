@@ -6,13 +6,22 @@ import { HttpError } from "../lib/http-error.js";
 import type { PermissionKey } from "../lib/permissions.js";
 import { loadSessionUser, readSession, sessionCookieOptions, type RoleName, type SessionUser } from "../lib/session.js";
 
-/** Requires a valid session; attaches req.user. */
+/**
+ * Routes still allowed while the account must change its password (D-35):
+ * reading the session, signing out and changing the password itself.
+ */
+const ALLOWED_BEFORE_PASSWORD_CHANGE = new Set(["GET /api/auth/me", "POST /api/account/password"]);
+
+/** Requires a valid, current session; attaches req.user. */
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const userId = readSession(req.cookies?.[config.sessionCookie]);
-  const user = userId ? await loadSessionUser(userId) : null;
+  const claims = readSession(req.cookies?.[config.sessionCookie]);
+  const user = claims ? await loadSessionUser(claims.userId, claims.sessionVersion) : null;
   if (!user) {
     res.clearCookie(config.sessionCookie, sessionCookieOptions);
     throw new HttpError(401, "Please sign in.");
+  }
+  if (user.mustChangePassword && !ALLOWED_BEFORE_PASSWORD_CHANGE.has(`${req.method} ${req.baseUrl}${req.path}`)) {
+    throw new HttpError(403, "Please choose a new password before continuing.");
   }
   req.user = user;
   next();

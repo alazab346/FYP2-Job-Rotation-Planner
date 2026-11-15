@@ -32,6 +32,7 @@ import {
   scoringConfigurations,
   departments,
   employees,
+  accountDefaults,
   passwords,
   processes,
   roles,
@@ -74,6 +75,9 @@ export function login(loginIdentifier: string, password: string): Promise<Sessio
     displayName: employee?.name ?? userDisplayNames[user.userId] ?? user.loginIdentifier,
     employeeId: employee?.employeeId ?? null,
     permissions: DEFAULT_ROLE_PERMISSIONS[role],
+    fullName: user.fullName,
+    email: user.email,
+    mustChangePassword: false,
   });
 }
 
@@ -312,14 +316,20 @@ const LOGIN_ID_PATTERN = /^[a-z0-9._-]{3,30}$/;
 const EMPLOYEE_ROLE_ID = 3;
 const ADMIN_ROLE_ID = 1;
 
-export interface UserCreateInput {
+export interface ProfileInput {
+  fullName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+}
+
+export interface UserCreateInput extends ProfileInput {
   loginIdentifier: string;
   roleId: number;
   employeeId: number | null;
   password: string;
 }
 
-export interface UserUpdateInput {
+export interface UserUpdateInput extends ProfileInput {
   roleId: number;
   employeeId: number | null;
 }
@@ -360,6 +370,7 @@ export function createUser(input: UserCreateInput): Promise<AppUser> {
     roleId: input.roleId,
     loginIdentifier,
     accountStatus: "active",
+    ...accountDefaults(),
   };
   users.push(user);
   passwords[user.userId] = input.password;
@@ -426,6 +437,7 @@ export function registerEmployee(input: RegistrationInput): Promise<{ loginIdent
     roleId: EMPLOYEE_ROLE_ID,
     loginIdentifier,
     accountStatus: "active",
+    ...accountDefaults(),
   };
   users.push(user);
   passwords[user.userId] = input.password;

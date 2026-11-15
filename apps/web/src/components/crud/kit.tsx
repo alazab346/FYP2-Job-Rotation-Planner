@@ -82,6 +82,7 @@ export function RowActions({
   onEdit,
   onToggleActive,
   hidden = false,
+  extraItems = [],
 }: {
   label: string;
   isActive: boolean;
@@ -90,6 +91,8 @@ export function RowActions({
   onToggleActive: () => void;
   /** True when the user may not change this record (no permission). */
   hidden?: boolean;
+  /** More menu entries shown before Deactivate, e.g. "Reset password". */
+  extraItems?: { label: string; icon: ReactNode; onSelect: () => void }[];
 }) {
   if (hidden) return null;
   return (
@@ -104,6 +107,12 @@ export function RowActions({
           <Pencil />
           Edit
         </DropdownMenuItem>
+        {extraItems.map((item) => (
+          <DropdownMenuItem key={item.label} onSelect={item.onSelect}>
+            {item.icon}
+            {item.label}
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuItem onSelect={onToggleActive} variant={isActive ? "destructive" : "default"}>
           {isActive ? <PowerOff /> : <Power />}
           {isActive ? "Deactivate" : "Reactivate"}

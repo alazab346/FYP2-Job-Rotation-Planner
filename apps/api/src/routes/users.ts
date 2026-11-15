@@ -5,10 +5,11 @@
 import { Router } from "express";
 import bcrypt from "bcrypt";
 import { z } from "zod";
-import type { AppUser, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import { accountView, assertEmailFree, newPasswordData, SALT_ROUNDS } from "../lib/accounts.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
-import { idParam, statusSchema } from "../lib/validation.js";
+import { idParam, passwordField, profileFields, statusSchema } from "../lib/validation.js";
 import { requireAuth, requirePermission } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rate-limit.js";
 
@@ -16,26 +17,13 @@ export const usersRouter = Router();
 const canView = [requireAuth, requirePermission("users.view")];
 const adminOnly = [requireAuth, requirePermission("users.manage")];
 
-const SALT_ROUNDS = 10;
-const user = (u: AppUser) => ({
-  userId: u.userId,
-  roleId: u.roleId,
-  loginIdentifier: u.loginIdentifier,
-  accountStatus: u.accountStatus,
-});
+const user = accountView;
 
 const loginIdentifierField = z
   .string()
   .trim()
   .toLowerCase()
   .regex(/^[a-z0-9._-]{3,30}$/, "Login ID must be 3–30 characters: a–z, 0–9, dot, dash or underscore.");
-// bcrypt only uses the first 72 bytes, so longer passwords are refused.
-const passwordField = z
-  .string()
-  .min(8, "Use at least 8 characters.")
-  .max(72, "Use 72 characters or fewer.")
-  .regex(/[A-Za-z]/, "Include at least one letter.")
-  .regex(/\d/, "Include at least one number.");
 const employeeLink = z.number().int().positive().nullable();
 
 async function roleIdFor(name: "Administrator" | "Supervisor" | "Employee") {
@@ -84,6 +72,7 @@ const createInput = z.object({
   roleId: z.number().int().positive(),
   employeeId: employeeLink,
   password: passwordField,
+  ...profileFields,
 });
 
 usersRouter.post("/users", ...adminOnly, async (req, res) => {
@@ -92,12 +81,24 @@ usersRouter.post("/users", ...adminOnly, async (req, res) => {
   if (input.roleId === (await roleIdFor("Employee")) && input.employeeId === null)
     throw new HttpError(400, "An Employee account must be linked to an employee record.");
   await assertLoginFree(input.loginIdentifier);
+  await assertEmailFree(input.email);
   if (input.employeeId !== null) await assertLinkable(input.employeeId, null);
 
   const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
   const created = await prisma.$transaction(async (tx) => {
     const u = await tx.appUser.create({
-      data: { loginIdentifier: input.loginIdentifier, roleId: input.roleId, passwordHash, accountStatus: "active" },
+      data: {
+        loginIdentifier: input.loginIdentifier,
+        roleId: input.roleId,
+        passwordHash,
+        accountStatus: "active",
+        fullName: input.fullName,
+        email: input.email,
+        phone: input.phone,
+        // The Administrator chose this password, so the user must replace it (D-35).
+        mustChangePassword: true,
+        passwordChangedAt: new Date(),
+      },
     });
     await linkEmployee(tx, u.userId, input.employeeId);
     return u;
@@ -105,7 +106,7 @@ usersRouter.post("/users", ...adminOnly, async (req, res) => {
   res.status(201).json(user(created));
 });
 
-const updateInput = z.object({ roleId: z.number().int().positive(), employeeId: employeeLink });
+const updateInput = z.object({ roleId: z.number().int().positive(), employeeId: employeeLink, ...profileFields });
 
 usersRouter.patch("/users/:id", ...adminOnly, async (req, res) => {
   const id = idParam(req.params.id);
@@ -116,6 +117,7 @@ usersRouter.patch("/users/:id", ...adminOnly, async (req, res) => {
   if (input.roleId === (await roleIdFor("Employee")) && input.employeeId === null)
     throw new HttpError(400, "An Employee account must be linked to an employee record.");
   if (input.employeeId !== null) await assertLinkable(input.employeeId, id);
+  await assertEmailFree(input.email, id);
 
   const adminRoleId = await roleIdFor("Administrator");
   if (existing.roleId === adminRoleId && input.roleId !== adminRoleId) {
@@ -125,7 +127,10 @@ usersRouter.patch("/users/:id", ...adminOnly, async (req, res) => {
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const u = await tx.appUser.update({ where: { userId: id }, data: { roleId: input.roleId } });
+    const u = await tx.appUser.update({
+      where: { userId: id },
+      data: { roleId: input.roleId, fullName: input.fullName, email: input.email, phone: input.phone },
+    });
     await linkEmployee(tx, id, input.employeeId);
     return u;
   });
@@ -145,8 +150,25 @@ usersRouter.patch("/users/:id/status", ...adminOnly, async (req, res) => {
   }
   const updated = await prisma.appUser.update({
     where: { userId: id },
-    data: { accountStatus: isActive ? "active" : "inactive" },
+    // Deactivating also ends every open session of the account.
+    data: { accountStatus: isActive ? "active" : "inactive", ...(isActive ? {} : { sessionVersion: { increment: 1 } }) },
   });
+  res.json(user(updated));
+});
+
+const resetInput = z.object({ newPassword: passwordField });
+
+/**
+ * POST /api/users/:id/password (users.manage): sets a temporary password.
+ * The user must choose a new one at the next sign-in, and is signed out everywhere now.
+ */
+usersRouter.post("/users/:id/password", ...adminOnly, async (req, res) => {
+  const id = idParam(req.params.id);
+  const { newPassword } = resetInput.parse(req.body);
+  if (id === req.user!.userId) throw new HttpError(409, "Use My account to change your own password.");
+  const existing = await prisma.appUser.findUnique({ where: { userId: id } });
+  if (!existing) throw new HttpError(404, "Account not found.");
+  const updated = await prisma.appUser.update({ where: { userId: id }, data: await newPasswordData(newPassword, true) });
   res.json(user(updated));
 });
 
@@ -157,6 +179,7 @@ const registrationInput = z.object({
   fullName: z.string().trim().min(1).max(100),
   loginIdentifier: loginIdentifierField,
   password: passwordField,
+  email: profileFields.email.optional(),
 });
 
 usersRouter.post("/auth/register", rateLimit({ max: 10, windowMs: 15 * 60_000 }), async (req, res) => {
@@ -167,11 +190,20 @@ usersRouter.post("/auth/register", rateLimit({ max: 10, windowMs: 15 * 60_000 })
     throw new HttpError(400, "No employee record matches that employee number and name. Check with your administrator.");
   await assertLinkable(employee.employeeId, null);
   await assertLoginFree(input.loginIdentifier);
+  await assertEmailFree(input.email);
 
   const [roleId, passwordHash] = await Promise.all([roleIdFor("Employee"), bcrypt.hash(input.password, SALT_ROUNDS)]);
   await prisma.$transaction(async (tx) => {
     const u = await tx.appUser.create({
-      data: { loginIdentifier: input.loginIdentifier, roleId, passwordHash, accountStatus: "active" },
+      data: {
+        loginIdentifier: input.loginIdentifier,
+        roleId,
+        passwordHash,
+        accountStatus: "active",
+        fullName: employee.name,
+        email: input.email ?? null,
+        passwordChangedAt: new Date(),
+      },
     });
     await linkEmployee(tx, u.userId, employee.employeeId);
   });

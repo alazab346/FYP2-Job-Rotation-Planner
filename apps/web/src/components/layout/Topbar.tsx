@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ChevronDown, LogOut, Menu } from "lucide-react";
+import { ChevronDown, LogOut, Menu, UserCog } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,7 +49,9 @@ export function Topbar() {
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
         <span className="hidden text-muted-foreground sm:inline">Workspace</span>
         <span className="hidden text-muted-foreground/60 sm:inline">/</span>
-        <span className="truncate font-semibold">{page?.title ?? "Page"}</span>
+        <span className="truncate font-semibold">
+          {page?.title ?? (location.pathname === "/account" ? "My account" : "Page")}
+        </span>
       </nav>
 
       <div className="ml-auto flex items-center gap-3">
@@ -78,6 +80,10 @@ export function Topbar() {
               </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => navigate("/account")}>
+              <UserCog />
+              My account
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={handleLogout}>
               <LogOut />
               Sign out

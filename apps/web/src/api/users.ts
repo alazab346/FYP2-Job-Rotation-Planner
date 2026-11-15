@@ -27,3 +27,9 @@ export const registerEmployee = (input: RegistrationInput) =>
   real
     ? apiRequest<{ loginIdentifier: string }>("/auth/register", { method: "POST", body: input })
     : mock.registerEmployee(input);
+
+/** Admin sets a temporary password; the user must change it at the next sign-in (D-35). */
+export const resetUserPassword = (id: number, newPassword: string) =>
+  real
+    ? apiRequest<AppUser>(`/users/${id}/password`, { method: "POST", body: { newPassword } })
+    : Promise.reject(new Error("Not available in mock mode."));

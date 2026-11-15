@@ -50,6 +50,15 @@ model AppUser {
   loginIdentifier String @unique @map("login_identifier") @db.VarChar(100)
   passwordHash    String @map("password_hash") @db.VarChar(255)
   accountStatus   String @map("account_status") @db.VarChar(20)
+  // D-35: account profile and password management (ERD addition).
+  fullName           String?   @map("full_name") @db.VarChar(100)
+  email              String?   @unique @db.VarChar(255)
+  phone              String?   @db.VarChar(30)
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  /// Increased on every password change/reset or deactivation; older sessions stop working.
+  sessionVersion     Int       @default(0) @map("session_version")
+  passwordChangedAt  DateTime? @map("password_changed_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
 
   role        Role                  @relation(fields: [roleId], references: [roleId], onDelete: Restrict)
   employee    Employee?

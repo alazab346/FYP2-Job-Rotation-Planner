@@ -6,6 +6,8 @@ import { MasterDataPage } from "@/features/master-data/MasterDataPage";
 import { UsersPage } from "@/features/users/UsersPage";
 import { RolesPage } from "@/features/roles/RolesPage";
 import { NoAccessPage } from "@/pages/NoAccessPage";
+import { ChangePasswordPage } from "@/pages/ChangePasswordPage";
+import { MyAccountPage } from "@/features/account/MyAccountPage";
 import { ConstraintsPage } from "@/features/admin-settings/ConstraintsPage";
 import { OperationalNeedPage } from "@/features/admin-settings/OperationalNeedPage";
 import { ScoringPage } from "@/features/admin-settings/ScoringPage";
@@ -73,12 +75,21 @@ export const router = createBrowserRouter([
   },
   {
     element: <RequireAuth />,
-    children: [{ path: "/no-access", element: <NoAccessPage /> }],
+    children: [
+      { path: "/no-access", element: <NoAccessPage /> },
+      { path: "/account/password", element: <ChangePasswordPage /> },
+    ],
   },
   {
     // FR-1: everything below requires a signed-in user.
     element: <RequireAuth />,
-    children: [{ element: <AppLayout />, children: appPages.map(toRoute) }],
+    children: [
+      {
+        element: <AppLayout />,
+        // My account is open to every signed-in user (D-35).
+        children: [...appPages.map(toRoute), { path: "/account", element: <MyAccountPage /> }],
+      },
+    ],
   },
   { path: "*", element: <NotFoundPage /> },
 ]);

@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import type { AppUser, RoleName } from "@job-planner/shared";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,6 +13,7 @@ import { useAuth, useCan } from "@/auth/auth-context";
 import { employeeCode, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { UserDialog } from "./UserDialog";
+import { ResetPasswordDialog } from "./ResetPasswordDialog";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
 
@@ -39,6 +41,7 @@ export function UsersPage() {
   const employees = useEmployees();
   const setActive = useSetUserActive();
   const dialog = useEditDialog<UserRow>();
+  const [resetting, setResetting] = useState<AppUser | null>(null);
 
   const rows = useMemo<UserRow[] | undefined>(() => {
     if (!users.data || !roles.data) return undefined;
@@ -54,7 +57,10 @@ export function UsersPage() {
     });
   }, [users.data, roles.data, employees.data]);
 
-  const list = useListFilter(rows, (row) => `${row.roleName} ${row.employee?.name ?? ""}`);
+  const list = useListFilter(
+    rows,
+    (row) => `${row.roleName} ${row.employee?.name ?? ""} ${row.user.fullName ?? ""} ${row.user.email ?? ""}`,
+  );
   const sorting = useSort(list.visible, {
     name: (r) => r.name,
     role: (r) => r.roleName,
@@ -125,10 +131,20 @@ export function UsersPage() {
                         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold">
                           {initials(row.employee?.name ?? row.name)}
                         </span>
-                        <span className="min-w-0 truncate font-semibold">
-                          {row.name}
-                          {row.user.userId === me?.userId && (
-                            <span className="ml-1.5 text-xs font-normal text-muted-foreground">(you)</span>
+                        <span className="min-w-0 leading-tight">
+                          <span className="block truncate font-semibold">
+                            {row.name}
+                            {row.user.userId === me?.userId && (
+                              <span className="ml-1.5 text-xs font-normal text-muted-foreground">(you)</span>
+                            )}
+                          </span>
+                          {(row.user.fullName || row.user.email) && (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {[row.user.fullName, row.user.email].filter(Boolean).join(" · ")}
+                            </span>
+                          )}
+                          {row.user.mustChangePassword && row.isActive && (
+                            <span className="block text-xs text-warning">Must set a new password</span>
                           )}
                         </span>
                       </div>
@@ -161,6 +177,11 @@ export function UsersPage() {
                         pending={setActive.isPending && setActive.variables?.id === row.user.userId}
                         onEdit={() => dialog.openEdit(row)}
                         onToggleActive={() => toggleActive(row)}
+                        extraItems={
+                          row.user.userId === me?.userId
+                            ? []
+                            : [{ label: "Reset password", icon: <KeyRound />, onSelect: () => setResetting(row.user) }]
+                        }
                       />
                     </TableCell>
                   </TableRow>
@@ -169,12 +190,14 @@ export function UsersPage() {
             </TableBody>
           </Table>
           <p className="mt-3 text-xs text-muted-foreground">
-            Employee accounts are always linked to one employee record. Employees can also register themselves from the
+            Accounts are never deleted: deactivate them instead, so their history stays intact. Use "Show inactive" to
+            see deactivated accounts. Employee accounts are always linked to one employee record. Employees can also register themselves from the
             sign-in page using their employee number.
           </p>
         </CardContent>
       </Card>
 
+      <ResetPasswordDialog key={resetting?.userId ?? 0} account={resetting} onOpenChange={(open) => !open && setResetting(null)} />
       <UserDialog
         key={dialog.version}
         open={dialog.open}
