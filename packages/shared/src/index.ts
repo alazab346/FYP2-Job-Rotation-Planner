@@ -33,6 +33,13 @@ export interface AppUser {
   roleId: number;
   loginIdentifier: string;
   accountStatus: AccountStatus;
+  /** D-35 account profile and password state (never the password itself). */
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+  mustChangePassword: boolean;
+  passwordChangedAt: IsoDate | null;
+  createdAt: IsoDate;
 }
 
 /**
@@ -193,6 +200,10 @@ export interface SessionUser {
   employeeId: number | null;
   /** Permissions granted to the user's role (D-34). */
   permissions: PermissionKey[];
+  fullName: string | null;
+  email: string | null;
+  /** True after an Administrator created the account or reset its password (D-35). */
+  mustChangePassword: boolean;
 }
 
 /** Permission keys (D-34). The catalogue lives in apps/api/src/lib/permissions.ts. */

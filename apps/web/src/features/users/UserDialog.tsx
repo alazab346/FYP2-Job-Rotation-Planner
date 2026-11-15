@@ -1,4 +1,4 @@
-import { Controller, useForm, type Control, type FieldValues, type Path } from "react-hook-form";
+import { Controller, useForm, type Control, type FieldErrors, type FieldValues, type Path, type UseFormRegister } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import type { Employee, Role } from "@job-planner/shared";
@@ -12,6 +12,9 @@ import { useAuth } from "@/auth/auth-context";
 import { employeeCode } from "@/lib/format";
 import {
   EMPLOYEE_ROLE_ID,
+  emptyProfile,
+  profileBody,
+  type ProfileValues,
   userCreateSchema,
   userUpdateSchema,
   type UserCreateValues,
@@ -42,7 +45,14 @@ function CreateUserDialog({ open, onOpenChange, roles, employees }: Props) {
   const create = useCreateUser();
   const form = useForm<UserCreateValues>({
     resolver: zodResolver(userCreateSchema),
-    defaultValues: { loginIdentifier: "", roleId: undefined, employeeId: null, password: "", confirmPassword: "" },
+    defaultValues: {
+      ...emptyProfile,
+      loginIdentifier: "",
+      roleId: undefined,
+      employeeId: null,
+      password: "",
+      confirmPassword: "",
+    },
   });
   const { errors } = form.formState;
   const roleId = form.watch("roleId");
@@ -54,6 +64,7 @@ function CreateUserDialog({ open, onOpenChange, roles, employees }: Props) {
         roleId: values.roleId,
         employeeId: values.employeeId,
         password: values.password,
+        ...profileBody(values),
       },
       {
       onSuccess: (user) => {
@@ -70,7 +81,7 @@ function CreateUserDialog({ open, onOpenChange, roles, employees }: Props) {
       open={open}
       onOpenChange={onOpenChange}
       title="Add account"
-      description="Create a sign-in account and assign its role."
+      description="Create a sign-in account and assign its role. The user must replace the temporary password at the first sign-in."
       submitting={create.isPending}
       submitLabel="Create account"
       onSubmit={onSubmit}
@@ -83,6 +94,7 @@ function CreateUserDialog({ open, onOpenChange, roles, employees }: Props) {
       >
         <Input id="user-login" autoFocus autoComplete="off" aria-invalid={!!errors.loginIdentifier} {...form.register("loginIdentifier")} />
       </FormField>
+      <ProfileFields register={form.register as unknown as UseFormRegister<ProfileValues>} errors={errors} />
       <FormField label="Role" htmlFor="user-role" error={errors.roleId?.message}>
         <NumberSelect
           control={form.control}
@@ -117,7 +129,13 @@ function EditUserDialog({ open, onOpenChange, roles, employees, editing }: Props
   const update = useUpdateUser();
   const form = useForm<UserUpdateValues>({
     resolver: zodResolver(userUpdateSchema),
-    defaultValues: { roleId: editing.user.roleId, employeeId: editing.employee?.employeeId ?? null },
+    defaultValues: {
+      roleId: editing.user.roleId,
+      employeeId: editing.employee?.employeeId ?? null,
+      fullName: editing.user.fullName ?? "",
+      email: editing.user.email ?? "",
+      phone: editing.user.phone ?? "",
+    },
   });
   const { errors } = form.formState;
   const roleId = form.watch("roleId");
@@ -125,7 +143,11 @@ function EditUserDialog({ open, onOpenChange, roles, employees, editing }: Props
   const onSubmit = form.handleSubmit((input) => {
     if (!me) return;
     update.mutate(
-      { id: editing.user.userId, input, actingUserId: me.userId },
+      {
+        id: editing.user.userId,
+        input: { roleId: input.roleId, employeeId: input.employeeId, ...profileBody(input) },
+        actingUserId: me.userId,
+      },
       {
         onSuccess: (user) => {
           toast.success(`Account ${user.loginIdentifier} updated.`);
@@ -141,7 +163,7 @@ function EditUserDialog({ open, onOpenChange, roles, employees, editing }: Props
       open={open}
       onOpenChange={onOpenChange}
       title={`Edit ${editing.name}`}
-      description="Change the role or the linked employee record. The login ID cannot be changed."
+      description="Change the person's details, role or linked employee record. The login ID cannot be changed."
       submitting={update.isPending}
       submitLabel="Save changes"
       onSubmit={onSubmit}
@@ -149,6 +171,7 @@ function EditUserDialog({ open, onOpenChange, roles, employees, editing }: Props
       <FormField label="Login ID" htmlFor="user-login">
         <Input id="user-login" value={editing.name} disabled readOnly />
       </FormField>
+      <ProfileFields register={form.register as unknown as UseFormRegister<ProfileValues>} errors={errors} />
       <FormField label="Role" htmlFor="user-role" error={errors.roleId?.message}>
         <NumberSelect
           control={form.control}
@@ -167,6 +190,25 @@ function EditUserDialog({ open, onOpenChange, roles, employees, editing }: Props
         error={errors.employeeId?.message}
       />
     </FormDialog>
+  );
+}
+
+/** Full name, email and phone (D-35). */
+function ProfileFields({ register, errors }: { register: UseFormRegister<ProfileValues>; errors: FieldErrors<ProfileValues> }) {
+  return (
+    <>
+      <FormField label="Full name" htmlFor="user-fullname" error={errors.fullName?.message}>
+        <Input id="user-fullname" autoComplete="off" aria-invalid={!!errors.fullName} {...register("fullName")} />
+      </FormField>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Email (optional)" htmlFor="user-email" error={errors.email?.message} hint="Used for password reset emails.">
+          <Input id="user-email" type="email" autoComplete="off" aria-invalid={!!errors.email} {...register("email")} />
+        </FormField>
+        <FormField label="Phone (optional)" htmlFor="user-phone" error={errors.phone?.message}>
+          <Input id="user-phone" type="tel" autoComplete="off" aria-invalid={!!errors.phone} {...register("phone")} />
+        </FormField>
+      </div>
+    </>
   );
 }
 

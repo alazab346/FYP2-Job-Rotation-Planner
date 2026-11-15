@@ -5,7 +5,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
-import { loadSessionUser, sessionCookieOptions, signSession } from "../lib/session.js";
+import { loadSessionUser, sessionCookieOptions, setSessionCookie } from "../lib/session.js";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rate-limit.js";
 
@@ -32,10 +32,7 @@ authRouter.post("/auth/login", rateLimit({ max: 10, windowMs: 15 * 60_000 }), as
   const sessionUser = await loadSessionUser(user.userId);
   if (!sessionUser) throw new HttpError(401, INVALID);
 
-  res.cookie(config.sessionCookie, signSession(user.userId), {
-    ...sessionCookieOptions,
-    maxAge: config.sessionHours * 60 * 60 * 1000,
-  });
+  setSessionCookie(res, user.userId, user.sessionVersion);
   res.json(sessionUser);
 });
 

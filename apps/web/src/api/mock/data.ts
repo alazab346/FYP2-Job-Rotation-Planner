@@ -26,10 +26,20 @@ export const roles: Role[] = [
   { roleId: 3, roleName: "Employee" },
 ];
 
+/** Profile/password fields of a mock account (D-35). */
+export const accountDefaults = () => ({
+  fullName: null,
+  email: null,
+  phone: null,
+  mustChangePassword: false,
+  passwordChangedAt: null,
+  createdAt: "2026-11-01",
+});
+
 export const users: AppUser[] = [
-  { userId: 1, roleId: 1, loginIdentifier: "admin", accountStatus: "active" },
-  { userId: 2, roleId: 2, loginIdentifier: "supervisor", accountStatus: "active" },
-  { userId: 3, roleId: 3, loginIdentifier: "employee", accountStatus: "active" },
+  { userId: 1, roleId: 1, loginIdentifier: "admin", accountStatus: "active", ...accountDefaults() },
+  { userId: 2, roleId: 2, loginIdentifier: "supervisor", accountStatus: "active", ...accountDefaults() },
+  { userId: 3, roleId: 3, loginIdentifier: "employee", accountStatus: "active", ...accountDefaults() },
 ];
 
 /** Display names for accounts without an employee record. */

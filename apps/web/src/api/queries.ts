@@ -6,6 +6,7 @@ import * as masterData from "./master-data";
 import * as users from "./users";
 import * as competency from "./competency";
 import * as permissions from "./permissions";
+import * as account from "./account";
 import * as planning from "./mock/planning";
 
 export const queryKeys = {
@@ -17,6 +18,7 @@ export const queryKeys = {
   competencies: ["competencies"] as const,
   roles: ["roles"] as const,
   permissions: ["permissions"] as const,
+  account: ["account"] as const,
   users: ["users"] as const,
   operationalNeeds: (period: string) => ["operational-needs", period] as const,
   scoringConfigurations: ["scoring-configurations"] as const,
@@ -248,4 +250,20 @@ export const useSaveRolePermissions = () =>
     ({ roleId, permissionKeys }: { roleId: number; permissionKeys: import("@job-planner/shared").PermissionKey[] }) =>
       permissions.saveRolePermissions(roleId, permissionKeys),
     [queryKeys.permissions],
+  );
+
+// ---------------------------------------------------------------- my account & passwords (D-35)
+
+export const useAccount = () => useQuery({ queryKey: queryKeys.account, queryFn: account.getAccount });
+export const useUpdateAccount = () =>
+  useInvalidatingMutation((input: account.ProfileUpdate) => account.updateAccount(input), [queryKeys.account, queryKeys.users]);
+export const useChangePassword = () =>
+  useMutation({
+    mutationFn: ({ currentPassword, newPassword }: { currentPassword: string; newPassword: string }) =>
+      account.changePassword(currentPassword, newPassword),
+  });
+export const useResetUserPassword = () =>
+  useInvalidatingMutation(
+    ({ id, newPassword }: { id: number; newPassword: string }) => users.resetUserPassword(id, newPassword),
+    [queryKeys.users],
   );
