@@ -36,6 +36,7 @@ model AppUser {
 model Department {
   departmentId Int    @id @default(autoincrement()) @map("department_id")
   name         String @db.VarChar(200)
+  isActive     Boolean @default(true) @map("is_active")
 
   employees Employee[]
   processes Process[]
@@ -48,6 +49,7 @@ model Employee {
   userId       Int?   @unique @map("user_id")
   departmentId Int    @map("department_id")
   name         String @db.VarChar(100)
+  isActive     Boolean @default(true) @map("is_active")
 
   user         AppUser?    @relation(fields: [userId], references: [userId], onDelete: SetNull)
   department   Department  @relation(fields: [departmentId], references: [departmentId], onDelete: Restrict)
@@ -66,6 +68,7 @@ model Process {
   name                 String @db.VarChar(200)
   minQualifiedOperators Int   @map("min_qualified_operators")
   criticalityRating    Int    @map("criticality_rating")
+  isActive             Boolean @default(true) @map("is_active")
 
   department     Department    @relation(fields: [departmentId], references: [departmentId], onDelete: Restrict)
   workstations   Workstation[]
@@ -81,6 +84,7 @@ model Workstation {
   workstationId Int    @id @default(autoincrement()) @map("workstation_id")
   processId     Int    @map("process_id")
   name          String @db.VarChar(100)
+  isActive      Boolean @default(true) @map("is_active")
 
   process Process @relation(fields: [processId], references: [processId], onDelete: Restrict)
 

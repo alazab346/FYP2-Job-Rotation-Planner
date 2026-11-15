@@ -11,6 +11,7 @@
     "db:migrate": "pnpm prisma migrate dev",
     "db:deploy": "pnpm prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:dev": "tsx prisma/seed-dev.ts",
     "db:check": "tsx prisma/check-integrity.ts",
     "db:reset": "pnpm prisma migrate reset"
   },
