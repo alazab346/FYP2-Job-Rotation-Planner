@@ -68,7 +68,7 @@ export function ProcessesTab() {
         addLabel="Add process"
         onAdd={canManage ? dialog.openCreate : undefined}
       />
-      <Table className="min-w-[900px] table-fixed">
+      <Table className="min-w-[860px] table-fixed">
         <TableHeader>
           <TableRow>
             <RowNumberHead />

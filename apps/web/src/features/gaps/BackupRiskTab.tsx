@@ -79,7 +79,7 @@ export function BackupRiskTab() {
           {coverage.isPending ? (
             <Skeleton className="h-60 w-full" />
           ) : (
-            <Table className="min-w-[900px] table-fixed">
+            <Table className="min-w-[860px] table-fixed">
               <TableHeader>
                 <TableRow>
                   <RowNumberHead />
@@ -89,13 +89,13 @@ export function BackupRiskTab() {
                   <SortableHead column="criticality" sort={sorting.sort} onSort={sorting.toggle} className="w-[11%]" align="center">
                     Criticality
                   </SortableHead>
-                  <SortableHead column="required" sort={sorting.sort} onSort={sorting.toggle} className="w-[10%]" align="center">
+                  <SortableHead column="required" sort={sorting.sort} onSort={sorting.toggle} className="w-[11%]" align="center">
                     Required
                   </SortableHead>
-                  <SortableHead column="qualified" sort={sorting.sort} onSort={sorting.toggle} className="w-[10%]" align="center">
+                  <SortableHead column="qualified" sort={sorting.sort} onSort={sorting.toggle} className="w-[11%]" align="center">
                     Qualified
                   </SortableHead>
-                  <SortableHead column="available" sort={sorting.sort} onSort={sorting.toggle} className="w-[21%]">
+                  <SortableHead column="available" sort={sorting.sort} onSort={sorting.toggle} className="w-[19%]">
                     Available qualified
                   </SortableHead>
                   <SortableHead column="deficit" sort={sorting.sort} onSort={sorting.toggle} className="w-[9%]" align="center">

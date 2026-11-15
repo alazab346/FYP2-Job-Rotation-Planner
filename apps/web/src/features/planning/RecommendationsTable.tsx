@@ -82,27 +82,27 @@ export function RecommendationsTable({ period, items }: { period: string; items:
         )}
       </CardHeader>
       <CardContent>
-        <Table className="min-w-[1040px] table-fixed">
+        <Table className="min-w-[880px] table-fixed">
           <TableHeader>
             <TableRow>
               <SortableHead column="rank" sort={sorting.sort} onSort={sorting.toggle} className="w-16">
                 Rank
               </SortableHead>
-              <SortableHead column="employee" sort={sorting.sort} onSort={sorting.toggle} className="w-[19%]">
+              <SortableHead column="employee" sort={sorting.sort} onSort={sorting.toggle} className="w-[16%]">
                 Employee
               </SortableHead>
-              <SortableHead column="process" sort={sorting.sort} onSort={sorting.toggle} className="w-[15%]">
+              <SortableHead column="process" sort={sorting.sort} onSort={sorting.toggle} className="w-[14%]">
                 Process
               </SortableHead>
-              <SortableHead column="action" sort={sorting.sort} onSort={sorting.toggle} className="w-[15%]">
+              <SortableHead column="action" sort={sorting.sort} onSort={sorting.toggle} className="w-[11%]">
                 Action
               </SortableHead>
-              <TableHead className="w-[10%]">Level</TableHead>
-              <SortableHead column="score" sort={sorting.sort} onSort={sorting.toggle} className="w-[15%]">
-                Priority score
+              <TableHead className="w-[9%]">Level</TableHead>
+              <SortableHead column="score" sort={sorting.sort} onSort={sorting.toggle} className="w-[10%]">
+                Priority
               </SortableHead>
-              <TableHead className="w-[8%] text-center">Checks</TableHead>
-              <SortableHead column="status" sort={sorting.sort} onSort={sorting.toggle} className="w-[14%]">
+              <TableHead className="w-[7%] text-center">Checks</TableHead>
+              <SortableHead column="status" sort={sorting.sort} onSort={sorting.toggle} className="w-[15%]">
                 Decision
               </SortableHead>
               <TableHead className="w-24" aria-label="Actions" />
