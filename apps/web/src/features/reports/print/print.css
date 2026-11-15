@@ -1,0 +1,64 @@
+/* A4 report: the preview shows the exact pages that are printed. */
+
+.a4-page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  padding: 14mm 14mm 0;
+  margin: 0 auto 10mm;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 2px 14px rgb(23 40 61 / 0.18);
+}
+
+/* Usable content height: 297mm − 14mm top − 18mm footer zone. Also used to measure. */
+.report-content-height {
+  height: 265mm;
+}
+
+/* Off-screen measuring copy: same width as a page's content box (210mm − 2 × 14mm). */
+.report-measure {
+  width: 182mm;
+}
+
+.a4-footer {
+  position: absolute;
+  left: 14mm;
+  right: 14mm;
+  bottom: 7mm;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #dce3eb;
+  padding-top: 2mm;
+  font-size: 9px;
+  color: #536477;
+}
+
+/* Keep heatmap colours, status pills and chart fills when printing. */
+.a4-page,
+.a4-page * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body,
+  .report-screen {
+    background: #fff !important;
+  }
+  .a4-page {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+  .a4-page:last-child {
+    break-after: auto;
+  }
+}

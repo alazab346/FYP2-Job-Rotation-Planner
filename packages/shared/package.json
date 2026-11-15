@@ -1,18 +1,22 @@
 {
   "name": "@job-planner/shared",
   "version": "1.0.0",
-  "description": "Shared types and utilities for job rotation planner",
+  "description": "Shared TypeScript types used by every package",
   "type": "module",
   "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "types": "./src/index.ts",
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch",
-    "test": "vitest"
+    "dev": "tsc --watch"
   },
   "dependencies": {},
   "devDependencies": {
-    "typescript": "^5.2.2",
-    "vitest": "^0.34.6"
+    "typescript": "~6.0.3"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
   }
 }

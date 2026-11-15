@@ -1,0 +1,77 @@
+import type { ReactNode } from "react";
+import { createBrowserRouter, type RouteObject } from "react-router";
+import { RequireAuth } from "@/auth/RequireAuth";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { MasterDataPage } from "@/features/master-data/MasterDataPage";
+import { UsersPage } from "@/features/users/UsersPage";
+import { ConstraintsPage } from "@/features/admin-settings/ConstraintsPage";
+import { OperationalNeedPage } from "@/features/admin-settings/OperationalNeedPage";
+import { ScoringPage } from "@/features/admin-settings/ScoringPage";
+import { AssessmentsPage } from "@/features/competency/AssessmentsPage";
+import { CompetencyMatrixPage } from "@/features/competency/CompetencyMatrixPage";
+import { GapsPage } from "@/features/gaps/GapsPage";
+import { PlanningPage } from "@/features/planning/PlanningPage";
+import { ExecutionPage } from "@/features/execution/ExecutionPage";
+import { ReportsPage } from "@/features/reports/ReportsPage";
+import { PrintReportPage } from "@/features/reports/print/PrintReportPage";
+import { MyActionsPage } from "@/features/me/MyActionsPage";
+import { MyCompetenciesPage } from "@/features/me/MyCompetenciesPage";
+import { MyOverviewPage } from "@/features/me/MyOverviewPage";
+import { MyProfilePage } from "@/features/me/MyProfilePage";
+import { MyProgressPage } from "@/features/me/MyProgressPage";
+import { DashboardPage } from "@/pages/DashboardPage";
+import { LoginPage } from "@/pages/LoginPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+import { PlaceholderPage } from "@/pages/PlaceholderPage";
+import { RegisterPage } from "@/pages/RegisterPage";
+import { appPages, type AppPage } from "./routes-config";
+
+/** Finished pages, keyed by path. Anything missing renders a placeholder. */
+const implementedPages: Record<string, ReactNode> = {
+  "/": <DashboardPage />,
+  "/admin/master-data": <MasterDataPage />,
+  "/admin/users": <UsersPage />,
+  "/admin/operational-need": <OperationalNeedPage />,
+  "/admin/scoring": <ScoringPage />,
+  "/admin/constraints": <ConstraintsPage />,
+  "/competency": <CompetencyMatrixPage />,
+  "/assessments": <AssessmentsPage />,
+  "/gaps": <GapsPage />,
+  "/planning": <PlanningPage />,
+  "/execution": <ExecutionPage />,
+  "/reports": <ReportsPage />,
+  "/me": <MyOverviewPage />,
+  "/me/profile": <MyProfilePage />,
+  "/me/competencies": <MyCompetenciesPage />,
+  "/me/actions": <MyActionsPage />,
+  "/me/progress": <MyProgressPage />,
+};
+
+function toRoute(page: AppPage): RouteObject {
+  return {
+    // Each page is wrapped in its own role guard (FR-2).
+    element: <RequireAuth roles={page.roles} />,
+    children: [
+      {
+        path: page.path,
+        element: implementedPages[page.path] ?? <PlaceholderPage page={page} />,
+      },
+    ],
+  };
+}
+
+export const router = createBrowserRouter([
+  { path: "/login", element: <LoginPage /> },
+  { path: "/register", element: <RegisterPage /> },
+  {
+    // Printable report: its own A4 page, without the app's sidebar and top bar.
+    element: <RequireAuth roles={["Administrator", "Supervisor"]} />,
+    children: [{ path: "/reports/print", element: <PrintReportPage /> }],
+  },
+  {
+    // FR-1: everything below requires a signed-in user.
+    element: <RequireAuth />,
+    children: [{ element: <AppLayout />, children: appPages.map(toRoute) }],
+  },
+  { path: "*", element: <NotFoundPage /> },
+]);
