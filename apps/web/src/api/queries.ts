@@ -1,0 +1,236 @@
+// TanStack Query hooks: the only way pages read or change server data.
+import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { fetchHealth } from "./client";
+import * as api from "./mock/server";
+import * as planning from "./mock/planning";
+
+export const queryKeys = {
+  health: ["health"] as const,
+  departments: ["departments"] as const,
+  processes: ["processes"] as const,
+  workstations: ["workstations"] as const,
+  employees: ["employees"] as const,
+  competencies: ["competencies"] as const,
+  roles: ["roles"] as const,
+  users: ["users"] as const,
+  operationalNeeds: (period: string) => ["operational-needs", period] as const,
+  scoringConfigurations: ["scoring-configurations"] as const,
+  constraintRules: ["constraint-rules"] as const,
+  availability: (period: string) => ["availability", period] as const,
+  eligibility: ["eligibility"] as const,
+  assessments: ["assessments"] as const,
+  planningSettings: ["planning-settings"] as const,
+  coverage: (period: string) => ["coverage", period] as const,
+  plan: (period: string) => ["plan", period] as const,
+  execution: (period: string) => ["execution", period] as const,
+  progress: ["progress"] as const,
+  me: (employeeId: number | null) => ["me", employeeId] as const,
+};
+
+/** Real request to the Express API (GET /api/health). */
+export function useApiHealth() {
+  return useQuery({
+    queryKey: queryKeys.health,
+    queryFn: fetchHealth,
+    retry: false,
+    refetchInterval: 30_000,
+  });
+}
+
+// ---------------------------------------------------------------- reads
+
+export const useDepartments = () => useQuery({ queryKey: queryKeys.departments, queryFn: api.getDepartments });
+export const useProcesses = () => useQuery({ queryKey: queryKeys.processes, queryFn: api.getProcesses });
+export const useWorkstations = () => useQuery({ queryKey: queryKeys.workstations, queryFn: api.getWorkstations });
+export const useEmployees = () => useQuery({ queryKey: queryKeys.employees, queryFn: api.getEmployees });
+export const useCompetencies = () => useQuery({ queryKey: queryKeys.competencies, queryFn: api.getCompetencies });
+export const useRoles = () => useQuery({ queryKey: queryKeys.roles, queryFn: api.getRoles, staleTime: Infinity });
+export const useUsers = () => useQuery({ queryKey: queryKeys.users, queryFn: api.getUsers });
+
+// ---------------------------------------------------------------- writes
+
+/** A mutation that refreshes the given queries when it succeeds. */
+function useInvalidatingMutation<TVariables, TResult>(
+  mutationFn: (variables: TVariables) => Promise<TResult>,
+  keys: QueryKey[],
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
+}
+
+type Update<T> = { id: number; input: T };
+type StatusChange = { id: number; isActive: boolean };
+
+export const useSaveDepartment = () =>
+  useInvalidatingMutation(
+    ({ id, input }: Partial<Update<api.DepartmentInput>> & { input: api.DepartmentInput }) =>
+      id ? api.updateDepartment(id, input) : api.createDepartment(input),
+    [queryKeys.departments],
+  );
+export const useSetDepartmentActive = () =>
+  useInvalidatingMutation(({ id, isActive }: StatusChange) => api.setDepartmentActive(id, isActive), [queryKeys.departments]);
+
+export const useSaveEmployee = () =>
+  useInvalidatingMutation(
+    ({ id, input }: Partial<Update<api.EmployeeInput>> & { input: api.EmployeeInput }) =>
+      id ? api.updateEmployee(id, input) : api.createEmployee(input),
+    [queryKeys.employees],
+  );
+export const useSetEmployeeActive = () =>
+  useInvalidatingMutation(({ id, isActive }: StatusChange) => api.setEmployeeActive(id, isActive), [queryKeys.employees]);
+
+export const useSaveProcess = () =>
+  useInvalidatingMutation(
+    ({ id, input }: Partial<Update<api.ProcessInput>> & { input: api.ProcessInput }) =>
+      id ? api.updateProcess(id, input) : api.createProcess(input),
+    [queryKeys.processes],
+  );
+export const useSetProcessActive = () =>
+  useInvalidatingMutation(({ id, isActive }: StatusChange) => api.setProcessActive(id, isActive), [queryKeys.processes]);
+
+export const useSaveWorkstation = () =>
+  useInvalidatingMutation(
+    ({ id, input }: Partial<Update<api.WorkstationInput>> & { input: api.WorkstationInput }) =>
+      id ? api.updateWorkstation(id, input) : api.createWorkstation(input),
+    [queryKeys.workstations],
+  );
+export const useSetWorkstationActive = () =>
+  useInvalidatingMutation(
+    ({ id, isActive }: StatusChange) => api.setWorkstationActive(id, isActive),
+    [queryKeys.workstations],
+  );
+
+// Account changes can link/unlink employee records, so both lists refresh.
+export const useCreateUser = () =>
+  useInvalidatingMutation((input: api.UserCreateInput) => api.createUser(input), [queryKeys.users, queryKeys.employees]);
+export const useUpdateUser = () =>
+  useInvalidatingMutation(
+    ({ id, input, actingUserId }: Update<api.UserUpdateInput> & { actingUserId: number }) =>
+      api.updateUser(id, input, actingUserId),
+    [queryKeys.users, queryKeys.employees],
+  );
+export const useSetUserActive = () =>
+  useInvalidatingMutation(
+    ({ id, isActive, actingUserId }: StatusChange & { actingUserId: number }) =>
+      api.setUserActive(id, isActive, actingUserId),
+    [queryKeys.users],
+  );
+export const useRegisterEmployee = () =>
+  useInvalidatingMutation((input: api.RegistrationInput) => api.registerEmployee(input), [queryKeys.users, queryKeys.employees]);
+
+// ---------------------------------------------------------------- planning inputs (FR-26, FR-27, FR-30)
+
+export const useOperationalNeeds = (period: string) =>
+  useQuery({ queryKey: queryKeys.operationalNeeds(period), queryFn: () => api.getOperationalNeeds(period) });
+export function useSaveOperationalNeeds(period: string) {
+  return useInvalidatingMutation(
+    (entries: { processId: number; needLevel: number }[]) => api.saveOperationalNeeds(period, entries),
+    [queryKeys.operationalNeeds(period)],
+  );
+}
+
+export const useScoringConfigurations = () =>
+  useQuery({ queryKey: queryKeys.scoringConfigurations, queryFn: api.getScoringConfigurations });
+export const useCreateScoringConfiguration = () =>
+  useInvalidatingMutation((input: api.ScoringInput) => api.createScoringConfiguration(input), [
+    queryKeys.scoringConfigurations,
+  ]);
+
+export const useConstraintRules = () => useQuery({ queryKey: queryKeys.constraintRules, queryFn: api.getConstraintRules });
+export const useUpdateConstraintRule = () =>
+  useInvalidatingMutation(
+    ({ id, input }: { id: number; input: Parameters<typeof api.updateConstraintRule>[1] }) =>
+      api.updateConstraintRule(id, input),
+    [queryKeys.constraintRules],
+  );
+
+export const useAvailability = (period: string) =>
+  useQuery({ queryKey: queryKeys.availability(period), queryFn: () => api.getAvailability(period) });
+export function useSaveAvailability(period: string) {
+  return useInvalidatingMutation(
+    (entries: Parameters<typeof api.saveAvailability>[1]) => api.saveAvailability(period, entries),
+    [queryKeys.availability(period)],
+  );
+}
+
+export const useEligibility = () => useQuery({ queryKey: queryKeys.eligibility, queryFn: api.getEligibility });
+export const useSetEligibility = () =>
+  useInvalidatingMutation(
+    ({ employeeId, processId, eligible }: { employeeId: number; processId: number; eligible: boolean }) =>
+      api.setEligibility(employeeId, processId, eligible),
+    [queryKeys.eligibility],
+  );
+
+// ---------------------------------------------------------------- competency (FR-18 to FR-22)
+
+export const useAssessments = () => useQuery({ queryKey: queryKeys.assessments, queryFn: api.getAssessments });
+export const useSetTargetLevel = () =>
+  useInvalidatingMutation(
+    ({ employeeId, processId, targetLevel }: { employeeId: number; processId: number; targetLevel: number }) =>
+      api.setTargetLevel(employeeId, processId, targetLevel),
+    [queryKeys.competencies],
+  );
+export const useRecordAssessment = () =>
+  useInvalidatingMutation(
+    ({ input, assessedByUserId }: { input: api.AssessmentInput; assessedByUserId: number }) =>
+      api.recordAssessment(input, assessedByUserId),
+    // FR-40: a new level changes gaps, coverage and the execution view.
+    [queryKeys.competencies, queryKeys.assessments, ["coverage"], ["execution"], ["progress"]],
+  );
+
+// ---------------------------------------------------------------- gap & coverage (FR-23 to FR-25)
+
+export const usePlanningSettings = () =>
+  useQuery({ queryKey: queryKeys.planningSettings, queryFn: api.getPlanningSettings });
+/** Coverage depends on competencies, availability and processes: refetched whenever it is shown. */
+export const useCoverage = (period: string) =>
+  useQuery({ queryKey: queryKeys.coverage(period), queryFn: () => api.getCoverage(period), staleTime: 0 });
+
+// ---------------------------------------------------------------- monthly planning (FR-29 to FR-38, FR-44)
+
+export const usePlan = (period: string) =>
+  useQuery({ queryKey: queryKeys.plan(period), queryFn: () => planning.getPlan(period), staleTime: 0 });
+export const useGeneratePlan = (period: string) =>
+  useInvalidatingMutation(() => planning.generatePlan(period), [queryKeys.plan(period)]);
+export const useDecide = (period: string) =>
+  useInvalidatingMutation(
+    ({ input, userId }: { input: planning.DecisionInput; userId: number }) => planning.decide(input, userId),
+    [queryKeys.plan(period)],
+  );
+export const useClearDecision = (period: string) =>
+  useInvalidatingMutation((planItemId: number) => planning.clearDecision(planItemId), [queryKeys.plan(period)]);
+
+// ---------------------------------------------------------------- execution (FR-39, FR-40)
+
+export const useExecution = (period: string) =>
+  useQuery({ queryKey: queryKeys.execution(period), queryFn: () => planning.getExecution(period), staleTime: 0 });
+export const useSetExecutionStatus = (period: string) =>
+  useInvalidatingMutation(
+    ({ planItemId, status }: { planItemId: number; status: Parameters<typeof planning.setExecutionStatus>[1] }) =>
+      planning.setExecutionStatus(planItemId, status),
+    [queryKeys.execution(period), queryKeys.plan(period)],
+  );
+
+// ---------------------------------------------------------------- progress (FR-45)
+
+export const useProgress = () => useQuery({ queryKey: queryKeys.progress, queryFn: () => planning.getProgress(), staleTime: 0 });
+
+// ---------------------------------------------------------------- employee self-service (FR-11 to FR-17)
+// The signed-in employee's id comes from the session; the real API reads it from the JWT.
+
+export const useMyProfile = (employeeId: number | null) =>
+  useQuery({ queryKey: [...queryKeys.me(employeeId), "profile"], queryFn: () => api.getMyProfile(employeeId) });
+export const useUpdateMyProfile = (employeeId: number | null) =>
+  useInvalidatingMutation(
+    (input: { contactPhone: string; contactEmail: string }) => api.updateMyProfile(employeeId, input),
+    [[...queryKeys.me(employeeId), "profile"]],
+  );
+export const useMyCompetencies = (employeeId: number | null) =>
+  useQuery({ queryKey: [...queryKeys.me(employeeId), "competencies"], queryFn: () => api.getMyCompetencies(employeeId), staleTime: 0 });
+export const useMyAssessments = (employeeId: number | null) =>
+  useQuery({ queryKey: [...queryKeys.me(employeeId), "assessments"], queryFn: () => api.getMyAssessments(employeeId), staleTime: 0 });
+export const useMyActions = (employeeId: number | null) =>
+  useQuery({ queryKey: [...queryKeys.me(employeeId), "actions"], queryFn: () => planning.getMyActions(employeeId), staleTime: 0 });
