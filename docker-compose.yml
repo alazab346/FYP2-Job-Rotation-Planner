@@ -12,5 +12,15 @@ services:
     volumes:
       - planner-pgdata:/var/lib/postgresql/data
 
+  # Development email catcher (D-37): the API sends password-reset emails here.
+  # Read them at http://localhost:8025. Nothing leaves your computer.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: planner-mail
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web inbox
+
 volumes:
   planner-pgdata:

@@ -11,6 +11,7 @@ import { BrandLockup } from "@/components/layout/BrandLockup";
 import { useRegisterEmployee } from "@/api/queries";
 import { registrationSchema, type RegistrationValues } from "@/features/users/schemas";
 import { parseEmployeeCode } from "@/lib/format";
+import { PasswordInput } from "@/components/PasswordInput";
 
 /**
  * FR-4: an Employee registers a self-service account linked to their
@@ -78,10 +79,10 @@ export function RegisterPage() {
               </FormField>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField label="Password" htmlFor="reg-password" error={errors.password?.message}>
-                  <Input id="reg-password" type="password" autoComplete="new-password" aria-invalid={!!errors.password} {...form.register("password")} />
+                  <PasswordInput id="reg-password" autoComplete="new-password" aria-invalid={!!errors.password} {...form.register("password")} />
                 </FormField>
                 <FormField label="Confirm password" htmlFor="reg-confirm" error={errors.confirmPassword?.message}>
-                  <Input id="reg-confirm" type="password" autoComplete="new-password" aria-invalid={!!errors.confirmPassword} {...form.register("confirmPassword")} />
+                  <PasswordInput id="reg-confirm" autoComplete="new-password" aria-invalid={!!errors.confirmPassword} {...form.register("confirmPassword")} />
                 </FormField>
               </div>
 

@@ -28,6 +28,8 @@ import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
+import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 import { appPages, type AppPage } from "./routes-config";
 
 /** Finished pages, keyed by path. Anything missing renders a placeholder. */
@@ -68,6 +70,8 @@ function toRoute(page: AppPage): RouteObject {
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   { path: "/register", element: <RegisterPage /> },
+  { path: "/forgot-password", element: <ForgotPasswordPage /> },
+  { path: "/reset-password", element: <ResetPasswordPage /> },
   {
     // Printable report: its own A4 page, without the app's sidebar and top bar.
     element: <RequireAuth permission="reports.view" />,

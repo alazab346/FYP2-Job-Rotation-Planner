@@ -26,3 +26,15 @@ export const config = {
   /** The web app allowed to call the API with credentials (CORS). */
   webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:5173",
 };
+
+/** Outgoing email (D-37). Defaults match the Mailpit container in docker-compose.yml. */
+export const mailConfig = {
+  host: process.env.SMTP_HOST || "localhost",
+  port: Number(process.env.SMTP_PORT) || 1025,
+  secure: process.env.SMTP_SECURE === "true",
+  user: process.env.SMTP_USER || undefined,
+  password: process.env.SMTP_PASSWORD || undefined,
+  from: process.env.MAIL_FROM || "Job Rotation Planner <no-reply@planner.local>",
+  /** How long a reset link works. */
+  resetLinkMinutes: 5,
+};

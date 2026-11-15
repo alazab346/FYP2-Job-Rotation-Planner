@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { BrandLockup } from "@/components/layout/BrandLockup";
 import { homePathFor, useAuth } from "@/auth/auth-context";
 import { authMode } from "@/api/auth";
+import { PasswordInput } from "@/components/PasswordInput";
 
 const loginSchema = z.object({
   loginIdentifier: z.string().trim().min(1, "Enter your login ID."),
@@ -125,14 +126,20 @@ export function LoginPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="password">Password</Label>
-                  <Input
+                  <PasswordInput
                     id="password"
-                    type="password"
                     autoComplete="current-password"
                     aria-invalid={!!errors.password}
                     {...form.register("password")}
                   />
                   {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
+                  {authMode === "api" && (
+                    <div className="flex justify-end">
+                      <Link to="/forgot-password" className="text-xs font-medium text-accent-foreground underline-offset-4 hover:underline">
+                        Forgot password?
+                      </Link>
+                    </div>
+                  )}
                 </div>
 
                 {error && (

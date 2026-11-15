@@ -10,6 +10,7 @@ import { usersRouter } from "./routes/users.js";
 import { competencyRouter } from "./routes/competency.js";
 import { permissionsRouter } from "./routes/permissions.js";
 import { accountRouter } from "./routes/account.js";
+import { passwordResetRouter } from "./routes/password-reset.js";
 
 export function createApp() {
   const app = express();
@@ -40,6 +41,7 @@ export function createApp() {
   app.use("/api", competencyRouter);
   app.use("/api", permissionsRouter);
   app.use("/api", accountRouter);
+  app.use("/api", passwordResetRouter);
 
   app.use(notFound);
   app.use(errorHandler);
