@@ -4,6 +4,7 @@ import { fetchHealth } from "./client";
 import * as api from "./mock/server";
 import * as masterData from "./master-data";
 import * as users from "./users";
+import * as competency from "./competency";
 import * as planning from "./mock/planning";
 
 export const queryKeys = {
@@ -45,7 +46,7 @@ export const useDepartments = () => useQuery({ queryKey: queryKeys.departments, 
 export const useProcesses = () => useQuery({ queryKey: queryKeys.processes, queryFn: masterData.getProcesses });
 export const useWorkstations = () => useQuery({ queryKey: queryKeys.workstations, queryFn: masterData.getWorkstations });
 export const useEmployees = () => useQuery({ queryKey: queryKeys.employees, queryFn: masterData.getEmployees });
-export const useCompetencies = () => useQuery({ queryKey: queryKeys.competencies, queryFn: api.getCompetencies });
+export const useCompetencies = () => useQuery({ queryKey: queryKeys.competencies, queryFn: competency.getCompetencies });
 export const useRoles = () => useQuery({ queryKey: queryKeys.roles, queryFn: users.getRoles, staleTime: Infinity });
 export const useUsers = () => useQuery({ queryKey: queryKeys.users, queryFn: users.getUsers });
 
@@ -168,17 +169,17 @@ export const useSetEligibility = () =>
 
 // ---------------------------------------------------------------- competency (FR-18 to FR-22)
 
-export const useAssessments = () => useQuery({ queryKey: queryKeys.assessments, queryFn: api.getAssessments });
+export const useAssessments = () => useQuery({ queryKey: queryKeys.assessments, queryFn: competency.getAssessments });
 export const useSetTargetLevel = () =>
   useInvalidatingMutation(
     ({ employeeId, processId, targetLevel }: { employeeId: number; processId: number; targetLevel: number }) =>
-      api.setTargetLevel(employeeId, processId, targetLevel),
+      competency.setTargetLevel(employeeId, processId, targetLevel),
     [queryKeys.competencies],
   );
 export const useRecordAssessment = () =>
   useInvalidatingMutation(
     ({ input, assessedByUserId }: { input: api.AssessmentInput; assessedByUserId: number }) =>
-      api.recordAssessment(input, assessedByUserId),
+      competency.recordAssessment(input, assessedByUserId),
     // FR-40: a new level changes gaps, coverage and the execution view.
     [queryKeys.competencies, queryKeys.assessments, ["coverage"], ["execution"], ["progress"]],
   );
@@ -231,8 +232,8 @@ export const useUpdateMyProfile = (employeeId: number | null) =>
     [[...queryKeys.me(employeeId), "profile"]],
   );
 export const useMyCompetencies = (employeeId: number | null) =>
-  useQuery({ queryKey: [...queryKeys.me(employeeId), "competencies"], queryFn: () => api.getMyCompetencies(employeeId), staleTime: 0 });
+  useQuery({ queryKey: [...queryKeys.me(employeeId), "competencies"], queryFn: () => competency.getMyCompetencies(employeeId), staleTime: 0 });
 export const useMyAssessments = (employeeId: number | null) =>
-  useQuery({ queryKey: [...queryKeys.me(employeeId), "assessments"], queryFn: () => api.getMyAssessments(employeeId), staleTime: 0 });
+  useQuery({ queryKey: [...queryKeys.me(employeeId), "assessments"], queryFn: () => competency.getMyAssessments(employeeId), staleTime: 0 });
 export const useMyActions = (employeeId: number | null) =>
   useQuery({ queryKey: [...queryKeys.me(employeeId), "actions"], queryFn: () => planning.getMyActions(employeeId), staleTime: 0 });

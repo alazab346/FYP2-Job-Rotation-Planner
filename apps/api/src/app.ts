@@ -7,13 +7,14 @@ import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
 import { masterDataRouter } from "./routes/master-data.js";
 import { usersRouter } from "./routes/users.js";
+import { competencyRouter } from "./routes/competency.js";
 
 export function createApp() {
   const app = express();
 
   app.disable("x-powered-by");
   // Only the web app may call the API with the session cookie.
-  app.use(cors({ origin: config.webOrigin, credentials: true }));
+  app.use(cors({ origin: config.webOrigin, credentials: true, exposedHeaders: ["X-Total-Count"] }));
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
   app.use((_req, res, next) => {
@@ -34,6 +35,7 @@ export function createApp() {
   app.use("/api", authRouter);
   app.use("/api", masterDataRouter);
   app.use("/api", usersRouter);
+  app.use("/api", competencyRouter);
 
   app.use(notFound);
   app.use(errorHandler);
