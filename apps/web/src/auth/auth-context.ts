@@ -3,8 +3,10 @@ import type { RoleName, SessionUser } from "@job-planner/shared";
 
 export interface AuthContextValue {
   user: SessionUser | null;
+  /** False until the saved session has been checked on page load. */
+  ready: boolean;
   login: (loginIdentifier: string, password: string) => Promise<SessionUser>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

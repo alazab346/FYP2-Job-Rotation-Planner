@@ -27,8 +27,8 @@ export function Topbar() {
   if (!user) return null;
   const page = findPage(location.pathname);
 
-  function handleLogout() {
-    logout();
+  async function handleLogout() {
+    await logout();
     navigate("/login", { replace: true });
   }
 

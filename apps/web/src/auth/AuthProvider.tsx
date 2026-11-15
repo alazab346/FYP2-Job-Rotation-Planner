@@ -1,41 +1,42 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { SessionUser } from "@job-planner/shared";
-import { login as apiLogin } from "@/api/mock/server";
+import { restoreSession, signIn, signOut } from "@/api/auth";
 import { AuthContext, type AuthContextValue } from "./auth-context";
 
-// Mock session only. With the real API the session lives in an httpOnly JWT
-// cookie (TECH_STACK.md §3) and the server enforces every role check
-// (AGENTS.md rule 13); the client-side checks here are for navigation only.
-const STORAGE_KEY = "jrp.session";
-
-function readStoredSession(): SessionUser | null {
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as SessionUser) : null;
-  } catch {
-    return null;
-  }
-}
-
+// The session lives in an httpOnly JWT cookie set by the API (TECH_STACK.md §3);
+// the server enforces every role check (AGENTS.md rule 13). The client-side
+// checks are for navigation only.
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<SessionUser | null>(readStoredSession);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [ready, setReady] = useState(false);
   const queryClient = useQueryClient();
 
+  useEffect(() => {
+    let active = true;
+    restoreSession().then((sessionUser) => {
+      if (!active) return;
+      setUser(sessionUser);
+      setReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const login = useCallback(async (loginIdentifier: string, password: string) => {
-    const sessionUser = await apiLogin(loginIdentifier, password);
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUser));
+    const sessionUser = await signIn(loginIdentifier, password);
     setUser(sessionUser);
     return sessionUser;
   }, []);
 
-  const logout = useCallback(() => {
-    sessionStorage.removeItem(STORAGE_KEY);
+  const logout = useCallback(async () => {
+    await signOut();
     queryClient.clear();
     setUser(null);
   }, [queryClient]);
 
-  const value = useMemo<AuthContextValue>(() => ({ user, login, logout }), [user, login, logout]);
+  const value = useMemo<AuthContextValue>(() => ({ user, ready, login, logout }), [user, ready, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
