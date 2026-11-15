@@ -3,7 +3,8 @@
 import type { NextFunction, Request, Response } from "express";
 import { config } from "../config.js";
 import { HttpError } from "../lib/http-error.js";
-import { loadSessionUser, readSession, sessionCookieOptions, type RoleName } from "../lib/session.js";
+import type { PermissionKey } from "../lib/permissions.js";
+import { loadSessionUser, readSession, sessionCookieOptions, type RoleName, type SessionUser } from "../lib/session.js";
 
 /** Requires a valid session; attaches req.user. */
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
@@ -17,7 +18,22 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   next();
 }
 
-/** Allows only the given roles. Use after requireAuth. */
+/** True if the user's role has the permission. */
+export function hasPermission(user: SessionUser | undefined, key: PermissionKey): boolean {
+  return !!user && user.permissions.includes(key);
+}
+
+/** Allows users holding ANY of the given permissions (D-34). Use after requireAuth. */
+export function requirePermission(...keys: PermissionKey[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!keys.some((key) => hasPermission(req.user, key))) {
+      throw new HttpError(403, "You do not have permission to do this.");
+    }
+    next();
+  };
+}
+
+/** Allows only the given roles. Use after requireAuth. Prefer requirePermission. */
 export function requireRole(...roles: RoleName[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.user || !roles.includes(req.user.role)) {

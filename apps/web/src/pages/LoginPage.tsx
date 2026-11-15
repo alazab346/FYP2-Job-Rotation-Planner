@@ -63,14 +63,14 @@ export function LoginPage() {
     { scope: rootRef },
   );
 
-  if (user) return <Navigate to={homePathFor(user.role)} replace />;
+  if (user) return <Navigate to={homePathFor(user)} replace />;
 
   async function onSubmit(values: LoginValues) {
     setError(null);
     try {
       const sessionUser = await login(values.loginIdentifier, values.password);
       const from = (location.state as { from?: string } | null)?.from;
-      navigate(from ?? homePathFor(sessionUser.role), { replace: true });
+      navigate(from ?? homePathFor(sessionUser), { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sign-in failed.");
     }

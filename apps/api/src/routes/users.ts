@@ -1,5 +1,5 @@
 // User accounts and roles (FR-1 to FR-4).
-// Administrator: list, create, change role/linked employee, activate/deactivate.
+// users.view: list. users.manage: create, change role/linked employee, activate/deactivate (D-34).
 // Public: employee self-registration onto an EXISTING employee record (FR-4).
 // Passwords are bcrypt-hashed and never returned.
 import { Router } from "express";
@@ -9,11 +9,12 @@ import type { AppUser, Prisma } from "@prisma/client";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { idParam, statusSchema } from "../lib/validation.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requirePermission } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rate-limit.js";
 
 export const usersRouter = Router();
-const adminOnly = [requireAuth, requireRole("Administrator")];
+const canView = [requireAuth, requirePermission("users.view")];
+const adminOnly = [requireAuth, requirePermission("users.manage")];
 
 const SALT_ROUNDS = 10;
 const user = (u: AppUser) => ({
@@ -73,7 +74,7 @@ usersRouter.get("/roles", requireAuth, async (_req, res) => {
 
 // ---------------------------------------------------------------- accounts (Administrator)
 
-usersRouter.get("/users", ...adminOnly, async (_req, res) => {
+usersRouter.get("/users", ...canView, async (_req, res) => {
   const rows = await prisma.appUser.findMany({ orderBy: { userId: "asc" } });
   res.json(rows.map(user));
 });

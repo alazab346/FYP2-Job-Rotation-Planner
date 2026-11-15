@@ -8,7 +8,7 @@ import type { AppPage } from "@/app/routes-config";
 export function PlaceholderPage({ page }: { page: AppPage }) {
   return (
     <>
-      <PageHeader kicker={page.roles.join(" · ").toUpperCase()} title={page.title} description={page.description} />
+      <PageHeader kicker="COMING SOON" title={page.title} description={page.description} />
       <Card>
         <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
           <div className="grid size-12 place-items-center rounded-full bg-accent text-accent-foreground">

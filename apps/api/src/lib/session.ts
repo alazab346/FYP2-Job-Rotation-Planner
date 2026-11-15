@@ -15,6 +15,8 @@ export interface SessionUser {
   role: RoleName;
   displayName: string;
   employeeId: number | null;
+  /** Permission keys granted to the user's role (D-34). */
+  permissions: string[];
 }
 
 export function signSession(userId: number): string {
@@ -57,7 +59,7 @@ function displayNameFrom(loginIdentifier: string): string {
 export async function loadSessionUser(userId: number): Promise<SessionUser | null> {
   const user = await prisma.appUser.findUnique({
     where: { userId },
-    include: { role: true, employee: true },
+    include: { role: { include: { permissions: { select: { permissionKey: true } } } }, employee: true },
   });
   if (!user || user.accountStatus !== "active") return null;
   return {
@@ -66,5 +68,6 @@ export async function loadSessionUser(userId: number): Promise<SessionUser | nul
     role: user.role.roleName as RoleName,
     displayName: user.employee?.name ?? displayNameFrom(user.loginIdentifier),
     employeeId: user.employee?.employeeId ?? null,
+    permissions: user.role.permissions.map((p) => p.permissionKey).sort(),
   };
 }

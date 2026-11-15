@@ -13,9 +13,11 @@ import { EmptyRow, FormDialog, ListToolbar, LoadingRows, NumberSelect, RowAction
 import { workstationSchema, type WorkstationValues } from "./schemas";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
+import { useCan } from "@/auth/auth-context";
 
 /** FR-8: create, update and deactivate workstations associated with a process. */
 export function WorkstationsTab() {
+  const canManage = useCan()("master_data.manage");
   const workstations = useWorkstations();
   const processes = useProcesses();
   const setActive = useSetWorkstationActive();
@@ -51,7 +53,7 @@ export function WorkstationsTab() {
         showInactive={list.showInactive}
         onShowInactiveChange={list.setShowInactive}
         addLabel="Add workstation"
-        onAdd={dialog.openCreate}
+        onAdd={canManage ? dialog.openCreate : undefined}
       />
       <Table className="min-w-[560px] table-fixed">
         <TableHeader>
@@ -85,6 +87,7 @@ export function WorkstationsTab() {
                 </TableCell>
                 <TableCell>
                   <RowActions
+                    hidden={!canManage}
                     label={row.name}
                     isActive={row.isActive}
                     pending={setActive.isPending && setActive.variables?.id === row.workstationId}

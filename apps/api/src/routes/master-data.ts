@@ -1,6 +1,8 @@
 // Master data (FR-5 to FR-10): departments, employees, processes, workstations.
-// Reads: any signed-in user (an Employee sees only their own employee record).
-// Writes: Administrator only. Records are deactivated, never deleted (D-28).
+// Reads: departments, processes and workstations are reference data for any
+// signed-in user; the full employee list needs master_data.view or
+// competency.view, otherwise a user only receives their own employee record.
+// Writes: master_data.manage (D-34). Records are deactivated, never deleted (D-28).
 // Same rules as the web app's former mock API, now enforced on the server.
 import { Router, type Request } from "express";
 import { z } from "zod";
@@ -8,11 +10,11 @@ import type { Department, Employee, Process, Workstation } from "@prisma/client"
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { idParam, nameField, statusSchema } from "../lib/validation.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { hasPermission, requireAuth, requirePermission } from "../middleware/auth.js";
 
 export const masterDataRouter = Router();
 masterDataRouter.use(["/departments", "/employees", "/processes", "/workstations"], requireAuth);
-const adminOnly = requireRole("Administrator");
+const adminOnly = requirePermission("master_data.manage");
 
 // Every pilot record is synthetic; the origin is not stored in the database (D-13, D-29).
 const SYNTHETIC = { dataOrigin: "synthetic" as const };
@@ -107,8 +109,9 @@ const employeeInput = z.object({ name: nameField("employee"), departmentId: z.nu
 
 masterDataRouter.get("/employees", async (req: Request, res) => {
   const user = req.user!;
-  // FR-17: an Employee only ever receives their own record.
-  const where = user.role === "Employee" ? { employeeId: user.employeeId ?? -1 } : {};
+  // FR-17: without list permission a user only ever receives their own record.
+  const seesAll = hasPermission(user, "master_data.view") || hasPermission(user, "competency.view");
+  const where = seesAll ? {} : { employeeId: user.employeeId ?? -1 };
   const rows = await prisma.employee.findMany({ where, orderBy: { employeeId: "asc" } });
   res.json(rows.map(employee));
 });

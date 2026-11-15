@@ -40,6 +40,7 @@ import {
   workstations,
 } from "./data";
 import { todayIso } from "@/lib/period";
+import { DEFAULT_ROLE_PERMISSIONS } from "@/lib/permissions";
 
 const LATENCY_MS = 250;
 
@@ -72,6 +73,7 @@ export function login(loginIdentifier: string, password: string): Promise<Sessio
     role,
     displayName: employee?.name ?? userDisplayNames[user.userId] ?? user.loginIdentifier,
     employeeId: employee?.employeeId ?? null,
+    permissions: DEFAULT_ROLE_PERMISSIONS[role],
   });
 }
 

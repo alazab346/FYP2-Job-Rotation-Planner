@@ -12,6 +12,7 @@ import {
   Grid3x3,
   History,
   IdCard,
+  KeyRound,
   LayoutGrid,
   ListChecks,
   ShieldCheck,
@@ -20,14 +21,15 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import type { RoleName } from "@job-planner/shared";
+import type { PermissionKey, SessionUser } from "@job-planner/shared";
 
 export interface AppPage {
   path: string;
   title: string;
   description: string;
   requirements: string[];
-  roles: RoleName[];
+  /** Permission needed to open the page (D-34). The API checks it again on every request. */
+  permission: PermissionKey;
   icon: LucideIcon;
   /** Pages with a finished implementation; the rest show a placeholder. */
   implemented?: boolean;
@@ -40,7 +42,7 @@ export const appPages: AppPage[] = [
     title: "Overview",
     description: "Competency readiness, development needs and workforce coverage at a glance.",
     requirements: [],
-    roles: ["Administrator", "Supervisor"],
+    permission: "dashboard.view",
     icon: LayoutGrid,
     implemented: true,
   },
@@ -51,8 +53,17 @@ export const appPages: AppPage[] = [
     title: "User accounts",
     description: "Create, update and deactivate user accounts and assign roles.",
     requirements: ["FR-1", "FR-2", "FR-3"],
-    roles: ["Administrator"],
+    permission: "users.view",
     icon: Users,
+    implemented: true,
+  },
+  {
+    path: "/admin/roles",
+    title: "Roles & permissions",
+    description: "Choose what each role is allowed to see and do. The server enforces every permission.",
+    requirements: ["FR-2"],
+    permission: "roles.manage",
+    icon: KeyRound,
     implemented: true,
   },
   {
@@ -60,7 +71,7 @@ export const appPages: AppPage[] = [
     title: "Master data",
     description: "Departments, employees, processes and workstations, including minimum qualified operators and process criticality.",
     requirements: ["FR-5", "FR-6", "FR-7", "FR-8", "FR-9", "FR-10"],
-    roles: ["Administrator"],
+    permission: "master_data.view",
     icon: Database,
     implemented: true,
   },
@@ -69,7 +80,7 @@ export const appPages: AppPage[] = [
     title: "Operational need",
     description: "Record the operational need of each process for a planning period.",
     requirements: ["FR-26"],
-    roles: ["Administrator"],
+    permission: "settings.view",
     icon: Gauge,
     implemented: true,
   },
@@ -78,7 +89,7 @@ export const appPages: AppPage[] = [
     title: "Scoring configuration",
     description: "Factor weights and normalisation method used in priority scoring.",
     requirements: ["FR-27", "FR-28"],
-    roles: ["Administrator"],
+    permission: "settings.view",
     icon: SlidersHorizontal,
     implemented: true,
   },
@@ -87,7 +98,7 @@ export const appPages: AppPage[] = [
     title: "Constraint rules",
     description: "Hard-constraint rules and the feasibility data (availability, eligibility) needed to evaluate them.",
     requirements: ["FR-30"],
-    roles: ["Administrator"],
+    permission: "settings.view",
     icon: ShieldCheck,
     implemented: true,
   },
@@ -98,7 +109,7 @@ export const appPages: AppPage[] = [
     title: "Competency matrix",
     description: "Current and target levels for every employee–process pair, shown as a skill heatmap.",
     requirements: ["FR-18", "FR-19", "FR-20", "FR-41"],
-    roles: ["Supervisor"],
+    permission: "competency.view",
     icon: Grid3x3,
     implemented: true,
   },
@@ -107,7 +118,7 @@ export const appPages: AppPage[] = [
     title: "Assessments",
     description: "Record competency assessments; the current level changes only through an assessment.",
     requirements: ["FR-21", "FR-22"],
-    roles: ["Supervisor"],
+    permission: "competency.view",
     icon: ClipboardCheck,
     implemented: true,
   },
@@ -116,7 +127,7 @@ export const appPages: AppPage[] = [
     title: "Gaps & backup risk",
     description: "Skill gaps per employee and qualified-operator coverage per process.",
     requirements: ["FR-23", "FR-24", "FR-25", "FR-42", "FR-43"],
-    roles: ["Supervisor"],
+    permission: "gaps.view",
     icon: Target,
     implemented: true,
   },
@@ -125,7 +136,7 @@ export const appPages: AppPage[] = [
     title: "Monthly planning",
     description: "Ranked, constraint-checked training and job-rotation recommendations to approve, modify or reject.",
     requirements: ["FR-29", "FR-31", "FR-32", "FR-33", "FR-34", "FR-35", "FR-36", "FR-37", "FR-38", "FR-44"],
-    roles: ["Supervisor"],
+    permission: "planning.view",
     icon: CalendarRange,
     implemented: true,
   },
@@ -134,7 +145,7 @@ export const appPages: AppPage[] = [
     title: "Execution & reassessment",
     description: "Record execution status and reassess competency after approved actions.",
     requirements: ["FR-39", "FR-40"],
-    roles: ["Supervisor"],
+    permission: "execution.manage",
     icon: ListChecks,
     implemented: true,
   },
@@ -145,7 +156,7 @@ export const appPages: AppPage[] = [
     title: "Progress & reports",
     description: "Skill heatmap, training-gap, backup-risk, monthly recommendation and progress reports.",
     requirements: ["FR-41", "FR-42", "FR-43", "FR-44", "FR-45"],
-    roles: ["Administrator", "Supervisor"],
+    permission: "reports.view",
     icon: ChartLine,
     implemented: true,
   },
@@ -156,7 +167,7 @@ export const appPages: AppPage[] = [
     title: "My overview",
     description: "Your competency levels, development needs and assigned actions.",
     requirements: ["FR-12", "FR-17"],
-    roles: ["Employee"],
+    permission: "self.view",
     icon: LayoutGrid,
     implemented: true,
   },
@@ -165,7 +176,7 @@ export const appPages: AppPage[] = [
     title: "My profile",
     description: "View and maintain your permitted profile information.",
     requirements: ["FR-11", "FR-12"],
-    roles: ["Employee"],
+    permission: "self.view",
     icon: IdCard,
     implemented: true,
   },
@@ -174,7 +185,7 @@ export const appPages: AppPage[] = [
     title: "My competencies",
     description: "Your current and target levels and skill gaps for each process.",
     requirements: ["FR-13", "FR-14"],
-    roles: ["Employee"],
+    permission: "self.view",
     icon: UserRound,
     implemented: true,
   },
@@ -183,7 +194,7 @@ export const appPages: AppPage[] = [
     title: "My development actions",
     description: "Training and job-rotation actions assigned to you once approved.",
     requirements: ["FR-15"],
-    roles: ["Employee"],
+    permission: "self.view",
     icon: BookOpenCheck,
     implemented: true,
   },
@@ -192,14 +203,20 @@ export const appPages: AppPage[] = [
     title: "My progress",
     description: "Your progress and competency assessment history.",
     requirements: ["FR-16"],
-    roles: ["Employee"],
+    permission: "self.view",
     icon: History,
     implemented: true,
   },
 ];
 
-export function pagesForRole(role: RoleName): AppPage[] {
-  return appPages.filter((page) => page.roles.includes(role));
+/** Pages the user may open, in menu order. */
+export function pagesFor(user: SessionUser): AppPage[] {
+  return appPages.filter((page) => user.permissions.includes(page.permission));
+}
+
+/** First page the user may open ("/" for dashboards, "/me" for self-service), or /no-access. */
+export function firstAllowedPath(user: SessionUser): string {
+  return pagesFor(user)[0]?.path ?? "/no-access";
 }
 
 export function findPage(pathname: string): AppPage | undefined {

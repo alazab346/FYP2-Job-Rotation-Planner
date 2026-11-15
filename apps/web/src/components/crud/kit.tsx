@@ -39,7 +39,8 @@ export function ListToolbar({
   showInactive: boolean;
   onShowInactiveChange: (value: boolean) => void;
   addLabel: string;
-  onAdd: () => void;
+  /** Leave out to hide the add button (no permission). */
+  onAdd?: () => void;
 }) {
   const checkboxId = `${addLabel.replace(/\W/g, "-")}-show-inactive`;
   return (
@@ -64,10 +65,12 @@ export function ListToolbar({
           Show inactive
         </Label>
       </div>
-      <Button className="ml-auto" onClick={onAdd}>
-        <Plus />
-        {addLabel}
-      </Button>
+      {onAdd && (
+        <Button className="ml-auto" onClick={onAdd}>
+          <Plus />
+          {addLabel}
+        </Button>
+      )}
     </div>
   );
 }
@@ -78,13 +81,17 @@ export function RowActions({
   pending,
   onEdit,
   onToggleActive,
+  hidden = false,
 }: {
   label: string;
   isActive: boolean;
   pending: boolean;
   onEdit: () => void;
   onToggleActive: () => void;
+  /** True when the user may not change this record (no permission). */
+  hidden?: boolean;
 }) {
+  if (hidden) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

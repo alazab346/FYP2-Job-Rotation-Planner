@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { notifyError, useEditDialog, useListFilter } from "@/components/crud/hooks";
 import { EmptyRow, ListToolbar, LoadingRows, RowActions, RowNumberCell, RowNumberHead } from "@/components/crud/kit";
 import { useEmployees, useRoles, useSetUserActive, useUsers } from "@/api/queries";
-import { useAuth } from "@/auth/auth-context";
+import { useAuth, useCan } from "@/auth/auth-context";
 import { employeeCode, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { UserDialog } from "./UserDialog";
@@ -32,6 +32,7 @@ export interface UserRow {
 
 /** FR-1 to FR-3: Administrators create, update, deactivate and assign roles to accounts. */
 export function UsersPage() {
+  const canManage = useCan()("users.manage");
   const { user: me } = useAuth();
   const users = useUsers();
   const roles = useRoles();
@@ -89,7 +90,7 @@ export function UsersPage() {
             showInactive={list.showInactive}
             onShowInactiveChange={list.setShowInactive}
             addLabel="Add account"
-            onAdd={dialog.openCreate}
+            onAdd={canManage ? dialog.openCreate : undefined}
           />
           <Table className="min-w-[720px] table-fixed">
             <TableHeader>
@@ -154,6 +155,7 @@ export function UsersPage() {
                     </TableCell>
                     <TableCell>
                       <RowActions
+                        hidden={!canManage}
                         label={row.name}
                         isActive={row.isActive}
                         pending={setActive.isPending && setActive.variables?.id === row.user.userId}

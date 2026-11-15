@@ -14,9 +14,11 @@ import { EmptyRow, FormDialog, ListToolbar, LoadingRows, NumberSelect, RowAction
 import { employeeSchema, type EmployeeValues } from "./schemas";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
+import { useCan } from "@/auth/auth-context";
 
 /** FR-6: create, update and deactivate employee master records within a department. */
 export function EmployeesTab() {
+  const canManage = useCan()("master_data.manage");
   const employees = useEmployees();
   const departments = useDepartments();
   const setActive = useSetEmployeeActive();
@@ -53,7 +55,7 @@ export function EmployeesTab() {
         showInactive={list.showInactive}
         onShowInactiveChange={list.setShowInactive}
         addLabel="Add employee"
-        onAdd={dialog.openCreate}
+        onAdd={canManage ? dialog.openCreate : undefined}
       />
       <Table className="min-w-[680px] table-fixed">
         <TableHeader>
@@ -107,6 +109,7 @@ export function EmployeesTab() {
                 </TableCell>
                 <TableCell>
                   <RowActions
+                    hidden={!canManage}
                     label={row.name}
                     isActive={row.isActive}
                     pending={setActive.isPending && setActive.variables?.id === row.employeeId}

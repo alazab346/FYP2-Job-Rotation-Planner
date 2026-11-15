@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
-import type { RoleName, SessionUser } from "@job-planner/shared";
+import type { PermissionKey, SessionUser } from "@job-planner/shared";
+import { firstAllowedPath } from "@/app/routes-config";
 
 export interface AuthContextValue {
   user: SessionUser | null;
@@ -7,6 +8,8 @@ export interface AuthContextValue {
   ready: boolean;
   login: (loginIdentifier: string, password: string) => Promise<SessionUser>;
   logout: () => Promise<void>;
+  /** Re-reads the session from the server (e.g. after permissions change). */
+  refresh: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -17,7 +20,13 @@ export function useAuth(): AuthContextValue {
   return value;
 }
 
-/** Landing page for each role after sign-in. */
-export function homePathFor(role: RoleName): string {
-  return role === "Employee" ? "/me" : "/";
+/** Landing page after sign-in: the first page the user may open. */
+export function homePathFor(user: SessionUser): string {
+  return firstAllowedPath(user);
+}
+
+/** Navigation-level permission check. The server enforces every permission again. */
+export function useCan(): (key: PermissionKey) => boolean {
+  const { user } = useAuth();
+  return (key) => !!user?.permissions.includes(key);
 }

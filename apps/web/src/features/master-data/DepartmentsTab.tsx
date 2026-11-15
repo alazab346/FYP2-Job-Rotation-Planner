@@ -18,9 +18,11 @@ import { EmptyRow, FormDialog, ListToolbar, LoadingRows, RowActions, RowNumberCe
 import { departmentSchema, type DepartmentValues } from "./schemas";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
+import { useCan } from "@/auth/auth-context";
 
 /** FR-5: create, update and deactivate departments (the pilot area). */
 export function DepartmentsTab() {
+  const canManage = useCan()("master_data.manage");
   const departments = useDepartments();
   const employees = useEmployees();
   const processes = useProcesses();
@@ -56,7 +58,7 @@ export function DepartmentsTab() {
         showInactive={list.showInactive}
         onShowInactiveChange={list.setShowInactive}
         addLabel="Add department"
-        onAdd={dialog.openCreate}
+        onAdd={canManage ? dialog.openCreate : undefined}
       />
       <Table className="min-w-[640px] table-fixed">
         <TableHeader>
@@ -94,6 +96,7 @@ export function DepartmentsTab() {
                 </TableCell>
                 <TableCell>
                   <RowActions
+                    hidden={!canManage}
                     label={row.name}
                     isActive={row.isActive}
                     pending={setActive.isPending && setActive.variables?.id === row.departmentId}
