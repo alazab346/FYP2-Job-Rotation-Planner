@@ -1,6 +1,6 @@
 import { NavLink } from "react-router";
 import { cn } from "@/lib/utils";
-import { pagesForRole } from "@/app/routes-config";
+import { pagesFor } from "@/app/routes-config";
 import { useAuth } from "@/auth/auth-context";
 import { BrandLockup } from "./BrandLockup";
 
@@ -8,7 +8,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth();
   if (!user) return null;
 
-  const pages = pagesForRole(user.role);
+  const pages = pagesFor(user);
 
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto bg-sidebar px-5 pt-7 pb-5 text-sidebar-foreground">

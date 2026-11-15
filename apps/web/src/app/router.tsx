@@ -4,6 +4,8 @@ import { RequireAuth } from "@/auth/RequireAuth";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { MasterDataPage } from "@/features/master-data/MasterDataPage";
 import { UsersPage } from "@/features/users/UsersPage";
+import { RolesPage } from "@/features/roles/RolesPage";
+import { NoAccessPage } from "@/pages/NoAccessPage";
 import { ConstraintsPage } from "@/features/admin-settings/ConstraintsPage";
 import { OperationalNeedPage } from "@/features/admin-settings/OperationalNeedPage";
 import { ScoringPage } from "@/features/admin-settings/ScoringPage";
@@ -31,6 +33,7 @@ const implementedPages: Record<string, ReactNode> = {
   "/": <DashboardPage />,
   "/admin/master-data": <MasterDataPage />,
   "/admin/users": <UsersPage />,
+  "/admin/roles": <RolesPage />,
   "/admin/operational-need": <OperationalNeedPage />,
   "/admin/scoring": <ScoringPage />,
   "/admin/constraints": <ConstraintsPage />,
@@ -49,8 +52,8 @@ const implementedPages: Record<string, ReactNode> = {
 
 function toRoute(page: AppPage): RouteObject {
   return {
-    // Each page is wrapped in its own role guard (FR-2).
-    element: <RequireAuth roles={page.roles} />,
+    // Each page is wrapped in its own permission guard (FR-2, D-34).
+    element: <RequireAuth permission={page.permission} />,
     children: [
       {
         path: page.path,
@@ -65,8 +68,12 @@ export const router = createBrowserRouter([
   { path: "/register", element: <RegisterPage /> },
   {
     // Printable report: its own A4 page, without the app's sidebar and top bar.
-    element: <RequireAuth roles={["Administrator", "Supervisor"]} />,
+    element: <RequireAuth permission="reports.view" />,
     children: [{ path: "/reports/print", element: <PrintReportPage /> }],
+  },
+  {
+    element: <RequireAuth />,
+    children: [{ path: "/no-access", element: <NoAccessPage /> }],
   },
   {
     // FR-1: everything below requires a signed-in user.

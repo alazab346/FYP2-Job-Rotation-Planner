@@ -191,4 +191,41 @@ export interface SessionUser {
   displayName: string;
   /** Linked employee record, if any (Employee role always has one). */
   employeeId: number | null;
+  /** Permissions granted to the user's role (D-34). */
+  permissions: PermissionKey[];
+}
+
+/** Permission keys (D-34). The catalogue lives in apps/api/src/lib/permissions.ts. */
+export type PermissionKey =
+  | "users.view"
+  | "users.manage"
+  | "roles.manage"
+  | "master_data.view"
+  | "master_data.manage"
+  | "settings.view"
+  | "settings.manage"
+  | "dashboard.view"
+  | "competency.view"
+  | "competency.set_target"
+  | "competency.assess"
+  | "gaps.view"
+  | "planning.view"
+  | "planning.generate"
+  | "planning.decide"
+  | "execution.manage"
+  | "reports.view"
+  | "self.view";
+
+export interface PermissionInfo {
+  permissionKey: PermissionKey;
+  category: string;
+  description: string;
+}
+
+export interface RolePermissions {
+  roleId: number;
+  roleName: RoleName;
+  permissionKeys: PermissionKey[];
+  /** Keys this role can never lose (Administrator: user and role management). */
+  lockedKeys: PermissionKey[];
 }

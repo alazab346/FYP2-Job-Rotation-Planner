@@ -5,6 +5,7 @@ import * as api from "./mock/server";
 import * as masterData from "./master-data";
 import * as users from "./users";
 import * as competency from "./competency";
+import * as permissions from "./permissions";
 import * as planning from "./mock/planning";
 
 export const queryKeys = {
@@ -15,6 +16,7 @@ export const queryKeys = {
   employees: ["employees"] as const,
   competencies: ["competencies"] as const,
   roles: ["roles"] as const,
+  permissions: ["permissions"] as const,
   users: ["users"] as const,
   operationalNeeds: (period: string) => ["operational-needs", period] as const,
   scoringConfigurations: ["scoring-configurations"] as const,
@@ -237,3 +239,13 @@ export const useMyAssessments = (employeeId: number | null) =>
   useQuery({ queryKey: [...queryKeys.me(employeeId), "assessments"], queryFn: () => competency.getMyAssessments(employeeId), staleTime: 0 });
 export const useMyActions = (employeeId: number | null) =>
   useQuery({ queryKey: [...queryKeys.me(employeeId), "actions"], queryFn: () => planning.getMyActions(employeeId), staleTime: 0 });
+
+// ---------------------------------------------------------------- roles & permissions (D-34)
+
+export const usePermissions = () => useQuery({ queryKey: queryKeys.permissions, queryFn: permissions.getPermissions });
+export const useSaveRolePermissions = () =>
+  useInvalidatingMutation(
+    ({ roleId, permissionKeys }: { roleId: number; permissionKeys: import("@job-planner/shared").PermissionKey[] }) =>
+      permissions.saveRolePermissions(roleId, permissionKeys),
+    [queryKeys.permissions],
+  );

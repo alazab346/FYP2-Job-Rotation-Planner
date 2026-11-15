@@ -15,7 +15,7 @@ import { z } from "zod";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { fromIsoDate, toIsoDate, todayIso } from "../lib/dates.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { hasPermission, requireAuth, requirePermission } from "../middleware/auth.js";
 
 export const competencyRouter = Router();
 
@@ -34,10 +34,14 @@ function assessorName(user: { loginIdentifier: string; employee: { name: string 
     .join(" ");
 }
 
-/** An Employee may only ever query their own employee id (FR-17). */
+/**
+ * competency.view sees everyone; otherwise self.view sees only the user's own
+ * employee id (FR-17); anyone else is refused.
+ */
 function scopedEmployeeId(req: Request, requested: number | undefined): number | undefined {
   const user = req.user!;
-  if (user.role !== "Employee") return requested;
+  if (hasPermission(user, "competency.view")) return requested;
+  if (!hasPermission(user, "self.view")) throw new HttpError(403, "You do not have permission to do this.");
   if (user.employeeId === null) throw new HttpError(403, "Your account is not linked to an employee record.");
   return user.employeeId;
 }
@@ -71,11 +75,11 @@ competencyRouter.get("/competencies", requireAuth, async (req, res) => {
   res.json(rows);
 });
 
-/** PUT /api/competencies/:employeeId/:processId/target (Supervisor), FR-19 */
+/** PUT /api/competencies/:employeeId/:processId/target (competency.set_target), FR-19 */
 competencyRouter.put(
   "/competencies/:employeeId/:processId/target",
   requireAuth,
-  requireRole("Supervisor"),
+  requirePermission("competency.set_target"),
   async (req, res) => {
     const employeeId = z.coerce.number().int().positive().parse(req.params.employeeId);
     const processId = z.coerce.number().int().positive().parse(req.params.processId);
@@ -140,8 +144,8 @@ const assessmentInput = z.object({
   executionRecordId: z.number().int().positive().nullable().optional(),
 });
 
-/** POST /api/assessments (Supervisor): records the assessment and updates the current level together. */
-competencyRouter.post("/assessments", requireAuth, requireRole("Supervisor"), async (req, res) => {
+/** POST /api/assessments (competency.assess): records the assessment and updates the current level together. */
+competencyRouter.post("/assessments", requireAuth, requirePermission("competency.assess"), async (req, res) => {
   const input = assessmentInput.parse(req.body);
   if (Number.isNaN(fromIsoDate(input.assessedDate).getTime())) throw new HttpError(400, "Enter a valid date.");
   if (input.assessedDate > todayIso()) throw new HttpError(400, "The assessment date cannot be in the future.");
@@ -201,7 +205,7 @@ function ownEmployeeId(req: Request): number {
 }
 
 /** GET /api/me/competencies: own levels for active processes, by process name. */
-competencyRouter.get("/me/competencies", requireAuth, requireRole("Employee"), async (req, res) => {
+competencyRouter.get("/me/competencies", requireAuth, requirePermission("self.view"), async (req, res) => {
   const rows = await prisma.competency.findMany({
     where: { employeeId: ownEmployeeId(req), process: { isActive: true } },
     include: { process: { select: { name: true, criticalityRating: true } } },
@@ -220,7 +224,7 @@ competencyRouter.get("/me/competencies", requireAuth, requireRole("Employee"), a
 });
 
 /** GET /api/me/assessments: own history, oldest first, with the level before each assessment. */
-competencyRouter.get("/me/assessments", requireAuth, requireRole("Employee"), async (req, res) => {
+competencyRouter.get("/me/assessments", requireAuth, requirePermission("self.view"), async (req, res) => {
   const rows = await prisma.competencyAssessment.findMany({
     where: { competency: { employeeId: ownEmployeeId(req) } },
     orderBy: [{ assessedDate: "asc" }, { assessmentId: "asc" }],

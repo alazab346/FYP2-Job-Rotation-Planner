@@ -13,11 +13,13 @@ import { LevelChip } from "@/components/competency/LevelChip";
 import { employeeCode } from "@/lib/format";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
+import { useCan } from "@/auth/auth-context";
 
 const ALL = "all";
 
 /** FR-21, FR-22: record assessments and review the assessment history. */
 export function AssessmentsPage() {
+  const canAssess = useCan()("competency.assess");
   const employees = useEmployees();
   const processes = useProcesses();
   const competencies = useCompetencies();
@@ -72,10 +74,12 @@ export function AssessmentsPage() {
         title="Assessments"
         description="Recording an assessment is the only way an employee's current level changes. Every assessment is kept, so progress can be traced over time."
         actions={
-          <Button onClick={() => setDialogVersion((v) => (v ?? 0) + 1)}>
-            <ClipboardCheck />
-            Record assessment
-          </Button>
+          canAssess && (
+            <Button onClick={() => setDialogVersion((v) => (v ?? 0) + 1)}>
+              <ClipboardCheck />
+              Record assessment
+            </Button>
+          )
         }
       />
       <SyntheticDataNotice />

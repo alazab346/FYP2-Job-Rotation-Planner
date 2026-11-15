@@ -20,9 +20,11 @@ import { EmptyRow, FormDialog, ListToolbar, LoadingRows, NumberSelect, RowAction
 import { CRITICALITY_MAX, CRITICALITY_MIN, processSchema, type ProcessValues } from "./schemas";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
+import { useCan } from "@/auth/auth-context";
 
 /** FR-7, FR-9, FR-10: processes, their minimum qualified operators and criticality rating. */
 export function ProcessesTab() {
+  const canManage = useCan()("master_data.manage");
   const processes = useProcesses();
   const departments = useDepartments();
   const workstations = useWorkstations();
@@ -64,7 +66,7 @@ export function ProcessesTab() {
         showInactive={list.showInactive}
         onShowInactiveChange={list.setShowInactive}
         addLabel="Add process"
-        onAdd={dialog.openCreate}
+        onAdd={canManage ? dialog.openCreate : undefined}
       />
       <Table className="min-w-[900px] table-fixed">
         <TableHeader>
@@ -112,6 +114,7 @@ export function ProcessesTab() {
                 </TableCell>
                 <TableCell>
                   <RowActions
+                    hidden={!canManage}
                     label={row.name}
                     isActive={row.isActive}
                     pending={setActive.isPending && setActive.variables?.id === row.processId}

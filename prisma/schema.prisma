@@ -13,9 +13,35 @@ model Role {
   roleId   Int    @id @default(autoincrement()) @map("role_id")
   roleName String @map("role_name") @db.VarChar(50)
 
-  users AppUser[]
+  users       AppUser[]
+  permissions RolePermission[]
 
   @@map("role")
+}
+
+// D-34: role-based permissions, editable by the Administrator (FR-2 extension).
+// The permission catalogue and the default grants are maintained by the API on
+// start-up (apps/api/src/lib/permissions.ts).
+model Permission {
+  permissionKey String @id @map("permission_key") @db.VarChar(50)
+  category      String @db.VarChar(50)
+  description   String @db.Text
+  sortOrder     Int    @map("sort_order")
+
+  roles RolePermission[]
+
+  @@map("permission")
+}
+
+model RolePermission {
+  roleId        Int    @map("role_id")
+  permissionKey String @map("permission_key") @db.VarChar(50)
+
+  role       Role       @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionKey], references: [permissionKey], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+  @@map("role_permission")
 }
 
 model AppUser {

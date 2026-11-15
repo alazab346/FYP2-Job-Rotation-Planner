@@ -19,6 +19,7 @@ import { gapCellClass, LEVELS, levelLabel, levelStyle, skillGap } from "@/lib/co
 import { LevelChip } from "@/components/competency/LevelChip";
 import { employeeCode } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useCan } from "@/auth/auth-context";
 
 /** Details of one employee–process pair: set the target (FR-19), see history (FR-22). */
 export function CompetencyCellDialog({
@@ -37,6 +38,9 @@ export function CompetencyCellDialog({
   onRecordAssessment: () => void;
 }) {
   const setTarget = useSetTargetLevel();
+  const can = useCan();
+  const canSetTarget = can("competency.set_target");
+  const canAssess = can("competency.assess");
   const current = competency?.currentLevel ?? 0;
   const savedTarget = competency?.targetLevel;
   const [target, setTargetValue] = useState<number | undefined>(savedTarget);
@@ -80,7 +84,11 @@ export function CompetencyCellDialog({
         <div className="space-y-2 rounded-lg border p-3">
           <Label htmlFor="target-level">Target level (FR-19)</Label>
           <div className="flex gap-2">
-            <Select value={target === undefined ? "" : String(target)} onValueChange={(v) => setTargetValue(Number(v))}>
+            <Select
+              value={target === undefined ? "" : String(target)}
+              onValueChange={(v) => setTargetValue(Number(v))}
+              disabled={!canSetTarget}
+            >
               <SelectTrigger id="target-level" className="flex-1">
                 <SelectValue placeholder="Select a target" />
               </SelectTrigger>
@@ -92,10 +100,12 @@ export function CompetencyCellDialog({
                 ))}
               </SelectContent>
             </Select>
-            <Button onClick={saveTarget} disabled={target === undefined || target === savedTarget || setTarget.isPending}>
-              {setTarget.isPending ? <LoaderCircle className="animate-spin" /> : <Save />}
-              Save
-            </Button>
+            {canSetTarget && (
+              <Button onClick={saveTarget} disabled={target === undefined || target === savedTarget || setTarget.isPending}>
+                {setTarget.isPending ? <LoaderCircle className="animate-spin" /> : <Save />}
+                Save
+              </Button>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">
             The current level can't be edited here: it changes only by recording an assessment (FR-21).
@@ -123,10 +133,12 @@ export function CompetencyCellDialog({
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          <Button onClick={onRecordAssessment}>
-            <ClipboardCheck />
-            Record assessment
-          </Button>
+          {canAssess && (
+            <Button onClick={onRecordAssessment}>
+              <ClipboardCheck />
+              Record assessment
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
