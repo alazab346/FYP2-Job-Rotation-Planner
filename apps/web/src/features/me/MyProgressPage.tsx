@@ -18,7 +18,7 @@ import { NotLinked, Stat } from "./shared";
 import { Reveal } from "@/components/motion/Motion";
 
 // Validated categorical order (same as the reports page).
-const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"];
+const SERIES = ["#0284c7", "#059669", "#d97706", "#1e293b"];
 const AXIS = { fontSize: 11, fill: "var(--muted-foreground)" };
 
 function monthsBetween(from: string, to: string) {

@@ -9,69 +9,87 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * HICOM pilot theme. shadcn/ui reads these variables; the values keep the
- * original dashboard palette (navy, blue, red, green, amber).
+ * DRB-HICOM FYP palette v2.0 (D-38). The five brand colours are used as they
+ * are for fills, highlights, icons, chart marks and focus rings:
+ *   Primary   #1E293B  identity & structure (navigation, headings, text)
+ *   Interactive #0EA5E9 action & flow (focus, active states, highlights)
+ *   Success   #10B981  skills & growth      Critical #C8102E  alerts
+ *   Warning   #F59E0B  gaps & pending       Background #F8FAFC
+ * Where text sits on a colour or is the colour, a deeper shade of the same hue
+ * is used so it passes WCAG AA contrast (4.5:1): buttons #0369A1, success text
+ * #047857, warning text #B45309.
  */
 :root {
   --radius: 0.625rem;
 
-  --background: #f4f6f9;
-  --foreground: #17283d;
+  /* Brand palette (exact values) */
+  --palette-primary: #1e293b;
+  --palette-interactive: #0ea5e9;
+  --palette-success: #10b981;
+  --palette-warning: #f59e0b;
+  --palette-critical: #c8102e;
+  --palette-background: #f8fafc;
+
+  --background: var(--palette-background);
+  --foreground: var(--palette-primary);
   --card: #ffffff;
-  --card-foreground: #17283d;
+  --card-foreground: var(--palette-primary);
   --popover: #ffffff;
-  --popover-foreground: #17283d;
-  --primary: #17283d;
+  --popover-foreground: var(--palette-primary);
+  /* Buttons: interactive blue, deepened for white label text (5.9:1). */
+  --primary: #0369a1;
   --primary-foreground: #ffffff;
-  --secondary: #eaf0f5;
-  --secondary-foreground: #17283d;
-  --muted: #eef2f6;
-  --muted-foreground: #536477;
-  --accent: #e5f2f8;
-  --accent-foreground: #126b91;
-  --destructive: #c8102e;
-  --border: #dce3eb;
-  --input: #c9d4e0;
-  --ring: #1687b8;
+  --secondary: #f1f5f9;
+  --secondary-foreground: var(--palette-primary);
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #e0f2fe;
+  --accent-foreground: #0369a1;
+  --destructive: var(--palette-critical);
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: var(--palette-interactive);
 
-  /* Status colours (text + soft background) */
-  --info: #126b91;
-  --info-soft: #e5f2f8;
-  --success: #08734f;
-  --success-soft: #e4f4ed;
-  --warning: #925500;
-  --warning-soft: #fff2dc;
-  --danger: #b10e2a;
-  --danger-soft: #fcebed;
-  --brand: #c8102e;
+  /* Status colours: text colour + soft background (all text pairs ≥ 4.5:1) */
+  --info: #0369a1;
+  --info-soft: #e0f2fe;
+  --success: #047857;
+  --success-soft: #d1fae5;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --danger: var(--palette-critical);
+  --danger-soft: #fdecef;
+  --brand: var(--palette-critical);
 
-  /* Competency level scale 0–4 (heatmap). Applied as inline styles, see lib/competency.ts */
-  --level-0-bg: #eef2f6;
-  --level-0-fg: #536477;
-  --level-1-bg: #dcedf6;
-  --level-1-fg: #0f4f6b;
-  --level-2-bg: #9fd0e8;
-  --level-2-fg: #0b3d53;
-  --level-3-bg: #1f78a6;
+  /* Competency level scale 0–4 (heatmap), a blue ramp from the interactive colour.
+     Applied as inline styles, see lib/competency.ts */
+  --level-0-bg: #f1f5f9;
+  --level-0-fg: #475569;
+  --level-1-bg: #e0f2fe;
+  --level-1-fg: #075985;
+  --level-2-bg: #7dd3fc;
+  --level-2-fg: #0c4a6e;
+  --level-3-bg: #0369a1;
   --level-3-fg: #ffffff;
-  --level-4-bg: #0f5a7c;
+  --level-4-bg: #0c4a6e;
   --level-4-fg: #ffffff;
 
-  --chart-1: #1687b8;
-  --chart-2: #087f5b;
-  --chart-3: #a86408;
-  --chart-4: #c8102e;
-  --chart-5: #17283d;
+  /* Chart marks (≥ 3:1 against white) */
+  --chart-1: #0284c7;
+  --chart-2: #059669;
+  --chart-3: #d97706;
+  --chart-4: var(--palette-critical);
+  --chart-5: var(--palette-primary);
 
-  /* Dark navy sidebar, as in the original design */
-  --sidebar: #17283d;
-  --sidebar-foreground: #e0e7ef;
-  --sidebar-primary: #70cef4;
-  --sidebar-primary-foreground: #17283d;
-  --sidebar-accent: rgb(22 135 184 / 0.24);
+  /* Navigation: primary navy with interactive-blue highlights */
+  --sidebar: var(--palette-primary);
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-primary: #38bdf8;
+  --sidebar-primary-foreground: var(--palette-primary);
+  --sidebar-accent: rgb(14 165 233 / 0.22);
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgb(255 255 255 / 0.1);
-  --sidebar-ring: #42b5e5;
+  --sidebar-ring: var(--palette-interactive);
 }
 
 @theme inline {
@@ -148,8 +166,8 @@
     @apply font-heading tracking-tight;
   }
   ::selection {
-    background: #d8edf7;
-    color: #17283d;
+    background: #bae6fd;
+    color: #1e293b;
   }
 }
 

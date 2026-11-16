@@ -15,9 +15,9 @@ import { Level, Pill } from "./report-bits";
 type Progress = Awaited<ReturnType<typeof getProgress>>;
 type Coverage = Awaited<ReturnType<typeof getCoverage>>;
 
-const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"];
-const SINGLE = "#2a78d6";
-const AXIS = { fontSize: 10, fill: "#536477" };
+const SERIES = ["#0284c7", "#059669", "#d97706", "#1e293b"];
+const SINGLE = "#0284c7";
+const AXIS = { fontSize: 10, fill: "#475569" };
 const shortMonth = (period: string) => {
   const [y, m] = period.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "short" });
@@ -117,22 +117,22 @@ export function buildProgress({ progress }: { progress: Progress }): SectionSpec
           <figure>
             <figcaption className="mb-1 text-[11px] font-semibold">Average competency level (0–4)</figcaption>
             <LineChart width={330} height={170} data={data} margin={{ top: 14, right: 30, bottom: 0, left: -24 }}>
-              <CartesianGrid vertical={false} stroke="#dce3eb" />
-              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#dce3eb" }} interval={0} />
+              <CartesianGrid vertical={false} stroke="#e2e8f0" />
+              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} interval={0} />
               <YAxis domain={[0, 4]} ticks={[0, 1, 2, 3, 4]} tick={AXIS} tickLine={false} axisLine={false} />
               <Line type="monotone" dataKey="avgLevel" stroke={SINGLE} strokeWidth={2} dot={{ r: 3, fill: SINGLE }} isAnimationActive={false}>
-                <LabelList dataKey="avgLevel" position="top" style={{ fontSize: 9, fill: "#17283d" }} formatter={(v) => Number(v).toFixed(2)} />
+                <LabelList dataKey="avgLevel" position="top" style={{ fontSize: 9, fill: "#1e293b" }} formatter={(v) => Number(v).toFixed(2)} />
               </Line>
             </LineChart>
           </figure>
           <figure>
             <figcaption className="mb-1 text-[11px] font-semibold">Total skill gap (levels)</figcaption>
             <BarChart width={330} height={170} data={data} margin={{ top: 14, right: 8, bottom: 0, left: -24 }} barCategoryGap="30%">
-              <CartesianGrid vertical={false} stroke="#dce3eb" />
-              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#dce3eb" }} interval={0} />
+              <CartesianGrid vertical={false} stroke="#e2e8f0" />
+              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} interval={0} />
               <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} />
               <Bar dataKey="totalGap" fill={SINGLE} radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={false}>
-                <LabelList dataKey="totalGap" position="top" style={{ fontSize: 9, fill: "#17283d" }} />
+                <LabelList dataKey="totalGap" position="top" style={{ fontSize: 9, fill: "#1e293b" }} />
               </Bar>
             </BarChart>
           </figure>
@@ -145,10 +145,10 @@ export function buildProgress({ progress }: { progress: Progress }): SectionSpec
             <figure key={p.processId} className="rounded border p-1.5">
               <figcaption className="mb-0.5 truncate text-[10px] font-semibold">{p.name}</figcaption>
               <LineChart width={150} height={100} data={data} margin={{ top: 6, right: 6, bottom: 0, left: -34 }}>
-                <CartesianGrid vertical={false} stroke="#dce3eb" />
-                <XAxis dataKey="label" tick={{ fontSize: 8, fill: "#536477" }} tickLine={false} axisLine={{ stroke: "#dce3eb" }} interval={1} />
-                <YAxis domain={[0, qMax]} allowDecimals={false} tick={{ fontSize: 8, fill: "#536477" }} tickLine={false} axisLine={false} />
-                <ReferenceLine y={p.minQualifiedOperators} stroke="#536477" strokeDasharray="3 3" />
+                <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="label" tick={{ fontSize: 8, fill: "#475569" }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} interval={1} />
+                <YAxis domain={[0, qMax]} allowDecimals={false} tick={{ fontSize: 8, fill: "#475569" }} tickLine={false} axisLine={false} />
+                <ReferenceLine y={p.minQualifiedOperators} stroke="#475569" strokeDasharray="3 3" />
                 <Line type="monotone" dataKey={`q${p.processId}`} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
               </LineChart>
             </figure>
@@ -161,17 +161,30 @@ export function buildProgress({ progress }: { progress: Progress }): SectionSpec
 
 // ---------------------------------------------------------------- heatmap
 
-export function buildHeatmap({ employees, processes, competencies }: { employees: Employee[]; processes: Process[]; competencies: Competency[] }): SectionSpec {
+/** Short column code for a process ("P01"), so many processes fit across an A4 page. */
+const processCode = (p: Process) => `P${String(p.processId).padStart(2, "0")}`;
+
+export function buildHeatmap({
+  employees,
+  processes: unsorted,
+  competencies,
+}: {
+  employees: Employee[];
+  processes: Process[];
+  competencies: Competency[];
+}): SectionSpec {
+  // Columns and legend in code order P01, P02, … (the list may arrive sorted by name).
+  const processes = [...unsorted].sort((a, b) => a.processId - b.processId);
   const find = (e: number, p: number) => competencies.find((c) => c.employeeId === e && c.processId === p);
   return {
     key: "heatmap",
     title: "Skill heatmap",
-    subtitle: "Current level per employee and process; small figure = target where above current.",
+    subtitle: "Current level per employee and process (columns P01… are listed below); small figure = target where above current.",
     table: {
       className: "w-full table-fixed border-separate border-spacing-0.5 text-[11px]",
       colgroup: (
         <colgroup>
-          <col className="w-[32%]" />
+          <col className="w-[24%]" />
           {processes.map((p) => (
             <col key={p.processId} />
           ))}
@@ -182,8 +195,8 @@ export function buildHeatmap({ employees, processes, competencies }: { employees
         <tr>
           <th className={cn(th, "border-0")}>Employee</th>
           {processes.map((p) => (
-            <th key={p.processId} className={cn(th, "border-0 text-center")}>
-              {p.name}
+            <th key={p.processId} className={cn(th, "border-0 px-0 text-center")} title={p.name}>
+              {processCode(p)}
             </th>
           ))}
           <th className={cn(th, "border-0 text-center")}>Gap</th>
@@ -223,13 +236,23 @@ export function buildHeatmap({ employees, processes, competencies }: { employees
       }),
     },
     after: (
-      <p className="mt-2 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
-        {[0, 1, 2, 3, 4].map((l) => (
-          <span key={l} className="flex items-center gap-1">
-            <Level level={l} /> {["Not required", "Basic", "With support", "Independent", "Can train"][l]}
-          </span>
-        ))}
-      </p>
+      <div className="mt-2 space-y-2 text-[10px] text-muted-foreground">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+          {processes.map((p) => (
+            <div key={p.processId} className="flex gap-2">
+              <dt className="w-7 shrink-0 font-semibold text-foreground">{processCode(p)}</dt>
+              <dd>{p.name}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="flex flex-wrap items-center gap-3">
+          {[0, 1, 2, 3, 4].map((l) => (
+            <span key={l} className="flex items-center gap-1">
+              <Level level={l} /> {["Not required", "Basic", "With support", "Independent", "Can train"][l]}
+            </span>
+          ))}
+        </p>
+      </div>
     ),
   };
 }
