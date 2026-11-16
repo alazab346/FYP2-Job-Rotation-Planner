@@ -25,8 +25,8 @@ import { AnimatedValue, Reveal } from "@/components/motion/Motion";
 
 // Validated categorical order (dataviz palette: blue, orange, aqua, yellow; adjacent-pair CVD ΔE ≥ 9).
 // Aqua and yellow are < 3:1 on white, so every line is direct-labelled and a table view exists.
-const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"];
-const SINGLE = "#2a78d6";
+const SERIES = ["#0284c7", "#059669", "#d97706", "#1e293b"];
+const SINGLE = "#0284c7";
 const AXIS = { fontSize: 12, fill: "var(--muted-foreground)" };
 
 const shortMonth = (period: string) => {

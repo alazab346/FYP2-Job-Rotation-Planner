@@ -15,9 +15,9 @@ import { Level, Pill } from "./report-bits";
 type Progress = Awaited<ReturnType<typeof getProgress>>;
 type Coverage = Awaited<ReturnType<typeof getCoverage>>;
 
-const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"];
-const SINGLE = "#2a78d6";
-const AXIS = { fontSize: 10, fill: "#536477" };
+const SERIES = ["#0284c7", "#059669", "#d97706", "#1e293b"];
+const SINGLE = "#0284c7";
+const AXIS = { fontSize: 10, fill: "#475569" };
 const shortMonth = (period: string) => {
   const [y, m] = period.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "short" });
@@ -117,22 +117,22 @@ export function buildProgress({ progress }: { progress: Progress }): SectionSpec
           <figure>
             <figcaption className="mb-1 text-[11px] font-semibold">Average competency level (0–4)</figcaption>
             <LineChart width={330} height={170} data={data} margin={{ top: 14, right: 30, bottom: 0, left: -24 }}>
-              <CartesianGrid vertical={false} stroke="#dce3eb" />
-              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#dce3eb" }} interval={0} />
+              <CartesianGrid vertical={false} stroke="#e2e8f0" />
+              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} interval={0} />
               <YAxis domain={[0, 4]} ticks={[0, 1, 2, 3, 4]} tick={AXIS} tickLine={false} axisLine={false} />
               <Line type="monotone" dataKey="avgLevel" stroke={SINGLE} strokeWidth={2} dot={{ r: 3, fill: SINGLE }} isAnimationActive={false}>
-                <LabelList dataKey="avgLevel" position="top" style={{ fontSize: 9, fill: "#17283d" }} formatter={(v) => Number(v).toFixed(2)} />
+                <LabelList dataKey="avgLevel" position="top" style={{ fontSize: 9, fill: "#1e293b" }} formatter={(v) => Number(v).toFixed(2)} />
               </Line>
             </LineChart>
           </figure>
           <figure>
             <figcaption className="mb-1 text-[11px] font-semibold">Total skill gap (levels)</figcaption>
             <BarChart width={330} height={170} data={data} margin={{ top: 14, right: 8, bottom: 0, left: -24 }} barCategoryGap="30%">
-              <CartesianGrid vertical={false} stroke="#dce3eb" />
-              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#dce3eb" }} interval={0} />
+              <CartesianGrid vertical={false} stroke="#e2e8f0" />
+              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} interval={0} />
               <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} />
               <Bar dataKey="totalGap" fill={SINGLE} radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={false}>
-                <LabelList dataKey="totalGap" position="top" style={{ fontSize: 9, fill: "#17283d" }} />
+                <LabelList dataKey="totalGap" position="top" style={{ fontSize: 9, fill: "#1e293b" }} />
               </Bar>
             </BarChart>
           </figure>
@@ -145,10 +145,10 @@ export function buildProgress({ progress }: { progress: Progress }): SectionSpec
             <figure key={p.processId} className="rounded border p-1.5">
               <figcaption className="mb-0.5 truncate text-[10px] font-semibold">{p.name}</figcaption>
               <LineChart width={150} height={100} data={data} margin={{ top: 6, right: 6, bottom: 0, left: -34 }}>
-                <CartesianGrid vertical={false} stroke="#dce3eb" />
-                <XAxis dataKey="label" tick={{ fontSize: 8, fill: "#536477" }} tickLine={false} axisLine={{ stroke: "#dce3eb" }} interval={1} />
-                <YAxis domain={[0, qMax]} allowDecimals={false} tick={{ fontSize: 8, fill: "#536477" }} tickLine={false} axisLine={false} />
-                <ReferenceLine y={p.minQualifiedOperators} stroke="#536477" strokeDasharray="3 3" />
+                <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="label" tick={{ fontSize: 8, fill: "#475569" }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} interval={1} />
+                <YAxis domain={[0, qMax]} allowDecimals={false} tick={{ fontSize: 8, fill: "#475569" }} tickLine={false} axisLine={false} />
+                <ReferenceLine y={p.minQualifiedOperators} stroke="#475569" strokeDasharray="3 3" />
                 <Line type="monotone" dataKey={`q${p.processId}`} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
               </LineChart>
             </figure>
