@@ -13,6 +13,27 @@ export const nameField = (label: string) =>
 
 export const statusSchema = z.object({ isActive: z.boolean() });
 
+// ---------------------------------------------------------------- operational need (FR-26, O-02)
+
+const PERIOD_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Validates a YYYY-MM planning period route parameter. */
+export function periodParam(value: unknown): string {
+  if (typeof value !== "string" || !PERIOD_RE.test(value))
+    throw new HttpError(400, "Invalid planning period. Use YYYY-MM format.");
+  return value;
+}
+
+/** Need levels 1–5; placeholder scale pending HICOM confirmation (O-02). */
+export const MIN_NEED_LEVEL = 1;
+export const MAX_NEED_LEVEL = 5;
+
+export const needLevelField = z
+  .number()
+  .int("Need level must be a whole number.")
+  .min(MIN_NEED_LEVEL, `Need level must be at least ${MIN_NEED_LEVEL}.`)
+  .max(MAX_NEED_LEVEL, `Need level must be at most ${MAX_NEED_LEVEL}.`);
+
 // ---------------------------------------------------------------- accounts (D-35)
 
 /** 8–72 characters (bcrypt only uses 72 bytes), at least one letter and one number. */

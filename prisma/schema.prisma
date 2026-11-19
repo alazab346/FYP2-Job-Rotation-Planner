@@ -197,6 +197,7 @@ model OperationalNeed {
 
   process Process @relation(fields: [processId], references: [processId], onDelete: Restrict)
 
+  @@unique([processId, planningPeriod])
   @@map("operational_need")
 }
 
