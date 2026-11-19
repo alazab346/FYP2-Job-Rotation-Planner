@@ -1,0 +1,29 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { defineConfig } from "vitest/config";
+
+// Derive the test DATABASE_URL from the project's .env before any test module
+// loads, so the shared Prisma client in lib/prisma.ts connects to planner_test.
+function testDatabaseUrl(): string {
+  const envPath = resolve(import.meta.dirname, "..", "..", ".env");
+  const envText = readFileSync(envPath, "utf8");
+  const match = envText.match(/^DATABASE_URL=(.+)$/m);
+  if (!match) throw new Error("DATABASE_URL not found in .env");
+  const devUrl = match[1].trim();
+  const url = devUrl.replace(/\/planner(\?|$)/, "/planner_test$1");
+  if (url === devUrl) throw new Error("Could not derive test DATABASE_URL");
+  return url;
+}
+
+export default defineConfig({
+  test: {
+    globals: true,
+    environment: "node",
+    include: ["src/**/*.test.ts"],
+    testTimeout: 15_000,
+    hookTimeout: 30_000,
+    env: {
+      DATABASE_URL: testDatabaseUrl(),
+    },
+  },
+});

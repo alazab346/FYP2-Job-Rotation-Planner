@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/
 import { fetchHealth } from "./client";
 import * as api from "./mock/server";
 import * as masterData from "./master-data";
+import * as operationalNeeds from "./operational-needs";
 import * as users from "./users";
 import * as competency from "./competency";
 import * as permissions from "./permissions";
@@ -131,10 +132,10 @@ export const useRegisterEmployee = () =>
 // ---------------------------------------------------------------- planning inputs (FR-26, FR-27, FR-30)
 
 export const useOperationalNeeds = (period: string) =>
-  useQuery({ queryKey: queryKeys.operationalNeeds(period), queryFn: () => api.getOperationalNeeds(period) });
+  useQuery({ queryKey: queryKeys.operationalNeeds(period), queryFn: () => operationalNeeds.getOperationalNeeds(period) });
 export function useSaveOperationalNeeds(period: string) {
   return useInvalidatingMutation(
-    (entries: { processId: number; needLevel: number }[]) => api.saveOperationalNeeds(period, entries),
+    (entries: { processId: number; needLevel: number }[]) => operationalNeeds.saveOperationalNeeds(period, entries),
     [queryKeys.operationalNeeds(period)],
   );
 }
