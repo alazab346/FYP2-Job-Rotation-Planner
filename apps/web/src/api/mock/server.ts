@@ -541,19 +541,21 @@ export function saveAvailability(
 export const getEligibility = (): Promise<EmployeeProcessEligibility[]> => respond(eligibility);
 
 /** PUT /api/eligibility/:employeeId/:processId */
-export function setEligibility(employeeId: number, processId: number, eligible: boolean) {
-  const status = eligible ? "eligible" : "not_eligible";
+export function setEligibility(employeeId: number, processId: number, eligibilityType: string, status: string) {
   const row = eligibility.find((e) => e.employeeId === employeeId && e.processId === processId);
-  if (row) row.status = status;
-  else
+  if (row) {
+    row.eligibilityType = eligibilityType;
+    row.status = status;
+  } else {
     eligibility.push({
       eligibilityId: nextId(eligibility, "eligibilityId"),
       employeeId,
       processId,
-      eligibilityType: "safety_certification",
+      eligibilityType,
       status,
     });
-  return respond({ employeeId, processId, status });
+  }
+  return respond({ eligibilityId: row?.eligibilityId ?? 0, employeeId, processId, eligibilityType, status });
 }
 
 // ---------------------------------------------------------------- competency + assessments (FR-18 to FR-22)

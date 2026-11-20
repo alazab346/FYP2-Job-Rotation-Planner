@@ -44,10 +44,27 @@ export const constraintMeta: Record<string, { label: string; parameterLabel: str
   },
 };
 
-export const SHIFTS = ["A", "B", "C"] as const;
+export const SHIFTS = ["A", "B"] as const;
 
 export const AVAILABILITY_STATUSES = [
   { value: "available", label: "Available" },
+  { value: "partial", label: "Partial" },
   { value: "on_leave", label: "On leave" },
   { value: "unavailable", label: "Unavailable" },
+] as const;
+
+export const ELIGIBILITY_TYPES = [
+  { value: "certification", label: "Certification" },
+  { value: "process_restriction", label: "Process restriction" },
+] as const;
+
+export const CERTIFICATION_STATUSES = [
+  { value: "certified", label: "Certified" },
+  { value: "not_certified", label: "Not certified" },
+  { value: "pending", label: "Pending" },
+] as const;
+
+export const RESTRICTION_STATUSES = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
 ] as const;

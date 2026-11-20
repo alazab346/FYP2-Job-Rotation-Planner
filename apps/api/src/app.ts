@@ -11,6 +11,10 @@ import { competencyRouter } from "./routes/competency.js";
 import { permissionsRouter } from "./routes/permissions.js";
 import { accountRouter } from "./routes/account.js";
 import { operationalNeedsRouter } from "./routes/operational-needs.js";
+import { scoringConfigurationsRouter } from "./routes/scoring-configurations.js";
+import { constraintRulesRouter } from "./routes/constraint-rules.js";
+import { availabilityRouter } from "./routes/availability.js";
+import { eligibilityRouter } from "./routes/eligibility.js";
 import { passwordResetRouter } from "./routes/password-reset.js";
 
 export function createApp() {
@@ -43,6 +47,10 @@ export function createApp() {
   app.use("/api", permissionsRouter);
   app.use("/api", accountRouter);
   app.use("/api", operationalNeedsRouter);
+  app.use("/api", scoringConfigurationsRouter);
+  app.use("/api", constraintRulesRouter);
+  app.use("/api", availabilityRouter);
+  app.use("/api", eligibilityRouter);
   app.use("/api", passwordResetRouter);
 
   app.use(notFound);

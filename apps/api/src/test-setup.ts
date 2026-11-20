@@ -127,10 +127,22 @@ export async function seedTestData() {
     data: { departmentId: dept.departmentId, name: "Process Gamma (inactive)", minQualifiedOperators: 1, criticalityRating: 1, isActive: false },
   });
 
+  // Employees for availability/eligibility tests
+  const employee1 = await testPrisma.employee.create({
+    data: { departmentId: dept.departmentId, name: "Alice Test", isActive: true },
+  });
+  const employee2 = await testPrisma.employee.create({
+    data: { departmentId: dept.departmentId, name: "Bob Test", isActive: true },
+  });
+  const inactiveEmployee = await testPrisma.employee.create({
+    data: { departmentId: dept.departmentId, name: "Charlie Inactive", isActive: false },
+  });
+
   return {
     adminRole, viewerRole, employeeRole,
     admin, viewer, noPerms,
     dept, process1, process2, inactiveProcess,
+    employee1, employee2, inactiveEmployee,
     adminToken: signSession(admin.userId, admin.sessionVersion),
     viewerToken: signSession(viewer.userId, viewer.sessionVersion),
     noPermsToken: signSession(noPerms.userId, noPerms.sessionVersion),
