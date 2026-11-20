@@ -93,6 +93,7 @@ function ScoringForm({ current }: { current: ScoringConfiguration | undefined })
   const create = useCreateScoringConfiguration();
   const form = useForm<ScoringValues>({
     resolver: zodResolver(scoringSchema),
+    mode: "onChange",
     defaultValues: {
       skillGapWeight: current?.skillGapWeight ?? 0.25,
       backupRiskWeight: current?.backupRiskWeight ?? 0.25,
@@ -102,7 +103,7 @@ function ScoringForm({ current }: { current: ScoringConfiguration | undefined })
       effectiveDate: todayIso(),
     },
   });
-  const { errors, isDirty } = form.formState;
+  const { errors, isDirty, isValid } = form.formState;
   const values = form.watch();
   const weights = factors.map((f) => (Number.isFinite(values[f.key]) ? values[f.key] : 0));
   const total = weights.reduce((a, b) => a + b, 0);
@@ -194,7 +195,7 @@ function ScoringForm({ current }: { current: ScoringConfiguration | undefined })
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="text-xs text-muted-foreground">Weights and method are placeholders pending HICOM validation.</p>
-            <Button type="submit" disabled={create.isPending || !isDirty}>
+            <Button type="submit" disabled={create.isPending || !isDirty || !isValid}>
               {create.isPending ? <LoaderCircle className="animate-spin" /> : <Save />}
               Save as new version
             </Button>

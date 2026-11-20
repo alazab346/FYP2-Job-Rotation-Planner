@@ -206,11 +206,20 @@ function evaluate(
   const status = availabilityOf(employeeId, period)?.availabilityStatus ?? "available";
   add("employee_availability", status === "available", `Availability this month: ${status.replace("_", " ")}.`);
 
-  const eligible = eligibility.find((x) => x.employeeId === employeeId && x.processId === processId)?.status === "eligible";
+  const eligRecord = eligibility.find((x) => x.employeeId === employeeId && x.processId === processId);
+  const certified = eligRecord?.eligibilityType === "certification" && eligRecord.status === "certified";
+  const restricted = eligRecord?.eligibilityType === "process_restriction" && eligRecord.status === "active";
+  const eligPass = !restricted && (actionType === "training" || certified);
   add(
     "safety_certification",
-    actionType === "training" || eligible,
-    actionType === "training" ? "Classroom/supervised training: no certificate needed." : eligible ? "Holds the process eligibility." : "No safety/certification eligibility for this process.",
+    eligPass,
+    restricted
+      ? "Process restriction is active for this employee."
+      : actionType === "training"
+        ? "Classroom/supervised training: no certificate needed."
+        : certified
+          ? "Holds the process certification."
+          : "No safety/certification eligibility for this process.",
   );
 
   add(

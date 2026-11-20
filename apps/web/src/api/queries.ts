@@ -4,6 +4,10 @@ import { fetchHealth } from "./client";
 import * as api from "./mock/server";
 import * as masterData from "./master-data";
 import * as operationalNeeds from "./operational-needs";
+import * as scoringConfigurations from "./scoring-configurations";
+import * as constraintRules from "./constraint-rules";
+import * as availability from "./availability";
+import * as eligibility from "./eligibility";
 import * as users from "./users";
 import * as competency from "./competency";
 import * as permissions from "./permissions";
@@ -141,34 +145,36 @@ export function useSaveOperationalNeeds(period: string) {
 }
 
 export const useScoringConfigurations = () =>
-  useQuery({ queryKey: queryKeys.scoringConfigurations, queryFn: api.getScoringConfigurations });
+  useQuery({ queryKey: queryKeys.scoringConfigurations, queryFn: scoringConfigurations.getScoringConfigurations });
 export const useCreateScoringConfiguration = () =>
-  useInvalidatingMutation((input: api.ScoringInput) => api.createScoringConfiguration(input), [
-    queryKeys.scoringConfigurations,
-  ]);
+  useInvalidatingMutation(
+    (input: scoringConfigurations.ScoringInput) => scoringConfigurations.createScoringConfiguration(input),
+    [queryKeys.scoringConfigurations],
+  );
 
-export const useConstraintRules = () => useQuery({ queryKey: queryKeys.constraintRules, queryFn: api.getConstraintRules });
+export const useConstraintRules = () =>
+  useQuery({ queryKey: queryKeys.constraintRules, queryFn: constraintRules.getConstraintRules });
 export const useUpdateConstraintRule = () =>
   useInvalidatingMutation(
-    ({ id, input }: { id: number; input: Parameters<typeof api.updateConstraintRule>[1] }) =>
-      api.updateConstraintRule(id, input),
+    ({ id, input }: { id: number; input: Parameters<typeof constraintRules.updateConstraintRule>[1] }) =>
+      constraintRules.updateConstraintRule(id, input),
     [queryKeys.constraintRules],
   );
 
 export const useAvailability = (period: string) =>
-  useQuery({ queryKey: queryKeys.availability(period), queryFn: () => api.getAvailability(period) });
+  useQuery({ queryKey: queryKeys.availability(period), queryFn: () => availability.getAvailability(period) });
 export function useSaveAvailability(period: string) {
   return useInvalidatingMutation(
-    (entries: Parameters<typeof api.saveAvailability>[1]) => api.saveAvailability(period, entries),
+    (entries: Parameters<typeof availability.saveAvailability>[1]) => availability.saveAvailability(period, entries),
     [queryKeys.availability(period)],
   );
 }
 
-export const useEligibility = () => useQuery({ queryKey: queryKeys.eligibility, queryFn: api.getEligibility });
+export const useEligibility = () => useQuery({ queryKey: queryKeys.eligibility, queryFn: eligibility.getEligibility });
 export const useSetEligibility = () =>
   useInvalidatingMutation(
-    ({ employeeId, processId, eligible }: { employeeId: number; processId: number; eligible: boolean }) =>
-      api.setEligibility(employeeId, processId, eligible),
+    ({ employeeId, processId, eligibilityType, status }: { employeeId: number; processId: number; eligibilityType: string; status: string }) =>
+      eligibility.setEligibility(employeeId, processId, eligibilityType, status),
     [queryKeys.eligibility],
   );
 

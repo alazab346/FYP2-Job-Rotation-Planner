@@ -155,8 +155,8 @@ export const availability: EmployeeAvailability[] = employees.map((e, i) => ({
   availabilityId: i + 1,
   employeeId: e.employeeId,
   planningPeriod: "2026-12",
-  shiftIdentifier: ["A", "C", "A", "C", "A", "A", "C", "A"][i] ?? "A",
-  availabilityStatus: e.employeeId === 2 ? "on_leave" : "available",
+  shiftIdentifier: ["A", "B", "A", "B", "A", "A", "B", "A"][i] ?? "A",
+  availabilityStatus: e.employeeId === 2 ? "on_leave" : e.employeeId === 4 ? "partial" : "available",
 }));
 
 /** FR-30 feasibility input: safety/certification eligibility per employee x process. */
@@ -166,9 +166,9 @@ export const eligibility: EmployeeProcessEligibility[] = competencies
     eligibilityId: i + 1,
     employeeId: c.employeeId,
     processId: c.processId,
-    eligibilityType: "safety_certification",
+    eligibilityType: "certification",
     // Welding (processId 1) needs a certificate: two synthetic employees don't have it yet.
-    status: c.processId === 1 && (c.employeeId === 3 || c.employeeId === 7) ? "not_eligible" : "eligible",
+    status: c.processId === 1 && (c.employeeId === 3 || c.employeeId === 7) ? "not_certified" : "certified",
   }));
 
 // ---------------------------------------------------------------- assessment history (FR-22)
