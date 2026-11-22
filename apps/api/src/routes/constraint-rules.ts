@@ -6,6 +6,7 @@ import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { idParam } from "../lib/validation.js";
 import { requireAuth, requirePermission } from "../middleware/auth.js";
+import { MENTOR_CAPACITY_MAX, MENTOR_CAPACITY_MIN, parseMentorCapacity } from "../services/planning-rules.js";
 import type { ConstraintRule } from "@prisma/client";
 
 export const constraintRulesRouter = Router();
@@ -47,6 +48,9 @@ constraintRulesRouter.patch("/constraint-rules/:id", readWrite, async (req, res)
 
   const existing = await prisma.constraintRule.findUnique({ where: { constraintId: id } });
   if (!existing) throw new HttpError(404, `Constraint rule ${id} not found.`);
+
+  if (existing.constraintType === "mentor_capacity" && input.parameterValue !== undefined && parseMentorCapacity(input.parameterValue) === null)
+    throw new HttpError(400, `Trainer capacity must be a whole number from ${MENTOR_CAPACITY_MIN} to ${MENTOR_CAPACITY_MAX} learners per trainer per month.`);
 
   const data: Record<string, unknown> = {};
   if (input.description !== undefined) data.description = input.description;

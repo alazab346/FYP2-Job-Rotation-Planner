@@ -21,7 +21,7 @@ import { useSort } from "@/components/crud/sorting";
 
 const ruleSchema = z.object({
   description: z.string().trim().min(1, "Enter a description.").max(300, "300 characters or fewer."),
-  parameterValue: z.string().trim().min(1, "Enter a value.").max(50, "50 characters or fewer."),
+  parameterValue: z.string().trim().max(200, "200 characters or fewer."),
 });
 type RuleValues = z.infer<typeof ruleSchema>;
 
@@ -40,7 +40,12 @@ export function ConstraintRulesTab() {
     update.mutate(
       { id: rule.constraintId, input: { description: rule.description, parameterValue: rule.parameterValue, isActive: !rule.isActive } },
       {
-        onSuccess: () => toast.success(`${constraintMeta[rule.constraintType]?.label ?? rule.constraintType} ${rule.isActive ? "turned off" : "turned on"}.`),
+        onSuccess: () => {
+          const name = constraintMeta[rule.constraintType]?.label ?? rule.constraintType;
+          if (rule.isActive && constraintMeta[rule.constraintType]?.essential)
+            toast.warning(`${name} turned off. Recommendations are not generated until it is switched back on.`);
+          else toast.success(`${name} ${rule.isActive ? "turned off" : "turned on"}.`);
+        },
         onError: notifyError,
       },
     );
@@ -50,7 +55,9 @@ export function ConstraintRulesTab() {
     <>
       <p className="mb-4 text-sm text-muted-foreground">
         {activeCount} of {rules.data?.length ?? "…"} rules active. Rule types are fixed because the planning engine
-        implements each one; you can switch them on or off and change their parameter.
+        implements each one; you can switch them on or off and change their parameter. Hard constraints H1–H6 are
+        required: the planning preview refuses to generate recommendations while one is missing, switched off or
+        invalid. Certification (one rule per process), trainer capacity and the monthly action limit are optional.
       </p>
       <Table className="min-w-[760px] table-fixed">
         <TableHeader>
@@ -89,7 +96,11 @@ export function ConstraintRulesTab() {
                   <TableCell className="font-semibold whitespace-normal">{meta?.label ?? rule.constraintType}</TableCell>
                   <TableCell className="text-sm whitespace-normal">{rule.description}</TableCell>
                   <TableCell>
-                    <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{rule.parameterValue}</code>
+                    {rule.parameterValue ? (
+                      <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{rule.parameterValue}</code>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Button
@@ -123,8 +134,16 @@ function RuleDialog({ rule, onClose }: { rule: ConstraintRule; onClose: () => vo
   const update = useUpdateConstraintRule();
   const meta = constraintMeta[rule.constraintType];
   const [active, setActive] = useState(rule.isActive);
+  const needsParameter = meta?.hasParameter ?? false;
   const form = useForm<RuleValues>({
-    resolver: zodResolver(ruleSchema),
+    resolver: zodResolver(
+      ruleSchema
+        .refine((v) => !needsParameter || v.parameterValue !== "", { path: ["parameterValue"], message: "Enter a value." })
+        .refine(
+          (v) => rule.constraintType !== "mentor_capacity" || (/^\d+$/.test(v.parameterValue) && Number(v.parameterValue) >= 1 && Number(v.parameterValue) <= 1000),
+          { path: ["parameterValue"], message: "Enter a whole number from 1 to 1000." },
+        ),
+    ),
     defaultValues: { description: rule.description, parameterValue: rule.parameterValue },
   });
   const { errors } = form.formState;
@@ -147,7 +166,7 @@ function RuleDialog({ rule, onClose }: { rule: ConstraintRule; onClose: () => vo
       open
       onOpenChange={(open) => !open && onClose()}
       title={`Edit: ${meta?.label ?? rule.constraintType}`}
-      description="Changes apply to the next plan generated; existing plans keep the checks they were made with."
+      description="Changes apply the next time recommendations are calculated."
       submitting={update.isPending}
       submitLabel="Save rule"
       onSubmit={onSubmit}
@@ -155,14 +174,18 @@ function RuleDialog({ rule, onClose }: { rule: ConstraintRule; onClose: () => vo
       <FormField label="Rule description" htmlFor="rule-description" error={errors.description?.message}>
         <Textarea id="rule-description" rows={3} aria-invalid={!!errors.description} {...form.register("description")} />
       </FormField>
-      <FormField
-        label={meta?.parameterLabel ?? "Parameter"}
-        htmlFor="rule-parameter"
-        error={errors.parameterValue?.message}
-        hint={meta?.parameterHint}
-      >
-        <Input id="rule-parameter" aria-invalid={!!errors.parameterValue} {...form.register("parameterValue")} />
-      </FormField>
+      {needsParameter || !meta ? (
+        <FormField
+          label={meta?.parameterLabel ?? "Parameter"}
+          htmlFor="rule-parameter"
+          error={errors.parameterValue?.message}
+          hint={meta?.parameterHint}
+        >
+          <Input id="rule-parameter" aria-invalid={!!errors.parameterValue} {...form.register("parameterValue")} />
+        </FormField>
+      ) : (
+        <p className="text-sm text-muted-foreground">{meta.parameterHint}</p>
+      )}
       <div className="flex items-center gap-2">
         <Checkbox id="rule-active" checked={active} onCheckedChange={(c) => setActive(c === true)} />
         <Label htmlFor="rule-active" className="font-normal">

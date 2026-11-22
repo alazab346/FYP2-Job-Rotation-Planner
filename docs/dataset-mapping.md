@@ -421,6 +421,7 @@ These two cases can test a pure engine function that takes the assignment as an 
 | `shift_compatibility` | — | true | trainer–learner (P-06) |
 | `mentor_level` | 4 | true | |
 | `action_count_limit` | 3 | true | test value for LM-N1; HICOM placeholder |
+| `mentor_capacity` | 2 | true | learners per trainer per planning month (not simultaneous-session capacity); provisional, pending HICOM; the engine uses 2 when the row is missing |
 
 The ERD gives no data types, so `parameterValue` is treated as text. Its type is decided in the Prisma schema step.
 

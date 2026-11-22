@@ -121,7 +121,6 @@ export interface PlanView {
   items: PlanItemView[];
   excluded: CandidateView[];
   capacity: number;
-  perEmployeeLimit: number;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -166,7 +165,7 @@ function coverageDeficits(period: string) {
 }
 
 function pickTrainer(employeeId: number, processId: number, period: string) {
-  const minLevel = ruleNumber("trainer_availability", 4);
+  const minLevel = ruleNumber("mentor_level", 4);
   const shift = availabilityOf(employeeId, period)?.shiftIdentifier;
   const options = employees
     .filter((e) => e.isActive && e.employeeId !== employeeId && isAvailable(e.employeeId, period))
@@ -196,15 +195,15 @@ function evaluate(
   };
   const current = levelOf(employeeId, processId);
 
-  const prereq = ruleNumber("prerequisite_competency", 2);
+  const prereq = ruleNumber("prerequisite_level", 2);
   add(
-    "prerequisite_competency",
+    "prerequisite_level",
     actionType === "training" || current >= prereq,
     actionType === "training" ? "Training has no prerequisite level." : `Job rotation needs level ${prereq}+; current ${current}.`,
   );
 
   const status = availabilityOf(employeeId, period)?.availabilityStatus ?? "available";
-  add("employee_availability", status === "available", `Availability this month: ${status.replace("_", " ")}.`);
+  add("availability", status === "available", `Availability this month: ${status.replace("_", " ")}.`);
 
   const eligRecord = eligibility.find((x) => x.employeeId === employeeId && x.processId === processId);
   const certified = eligRecord?.eligibilityType === "certification" && eligRecord.status === "certified";
@@ -223,9 +222,9 @@ function evaluate(
   );
 
   add(
-    "trainer_availability",
+    "mentor_level",
     trainerId !== null,
-    trainerId !== null ? `Trainer/mentor: ${nameOf(trainerId)}.` : `No available trainer at level ${ruleNumber("trainer_availability", 4)}+.`,
+    trainerId !== null ? `Trainer/mentor: ${nameOf(trainerId)}.` : `No available trainer at level ${ruleNumber("mentor_level", 4)}+.`,
   );
 
   if (trainerId !== null) {
@@ -246,12 +245,12 @@ function evaluate(
       return levelOf(employeeId, p.processId) >= threshold && isAvailable(employeeId, period) && cov && cov.availableQualified <= cov.min;
     });
     add(
-      "minimum_staffing",
+      "minimum_coverage",
       hurt.length === 0,
       hurt.length ? `Would leave ${hurt.map((p) => p.name).join(", ")} below its minimum.` : "Home processes keep their minimum.",
     );
   } else {
-    add("minimum_staffing", true, "Training does not remove the employee from their process.");
+    add("minimum_coverage", true, "Training does not remove the employee from their process.");
   }
   return checks;
 }
@@ -324,10 +323,8 @@ export function generatePlan(period: PlanningPeriod): Promise<PlanView> {
   // Tie-break: priority desc, gap desc, criticality desc, employee id asc (TECH_STACK.md §8).
   scored.sort((a, b) => b.score - a.score || b.gap - a.gap || b.crit - a.crit || a.c.employeeId - b.c.employeeId);
 
-  const prereq = ruleNumber("prerequisite_competency", 2);
-  const capacity = ruleOn("development_capacity") ? ruleNumber("development_capacity", 12) : Infinity;
-  const perEmployee = ruleOn("action_count_limit") ? ruleNumber("action_count_limit", 1) : Infinity;
-  const perEmployeeCount = new Map<number, number>();
+  const prereq = ruleNumber("prerequisite_level", 2);
+  const capacity = ruleOn("action_count_limit") ? ruleNumber("action_count_limit", 12) : Infinity;
   let rank = 0;
 
   for (const s of scored) {
@@ -368,11 +365,6 @@ export function generatePlan(period: PlanningPeriod): Promise<PlanView> {
       exclusionReasons.set(action.actionId, `Monthly capacity of ${capacity} actions reached`);
       continue;
     }
-    if ((perEmployeeCount.get(s.c.employeeId) ?? 0) >= perEmployee) {
-      exclusionReasons.set(action.actionId, `Limit of ${perEmployee} action(s) per employee per month`);
-      continue;
-    }
-    perEmployeeCount.set(s.c.employeeId, (perEmployeeCount.get(s.c.employeeId) ?? 0) + 1);
     rank += 1;
     planItems.push({
       planItemId: nextId(planItems, "planItemId"),
@@ -402,11 +394,11 @@ function removePlan(planId: number) {
 }
 
 const ruleLabels: Record<string, string> = {
-  prerequisite_competency: "prerequisite competency",
-  employee_availability: "availability",
-  minimum_staffing: "minimum staffing",
+  prerequisite_level: "prerequisite competency",
+  availability: "availability",
+  minimum_coverage: "minimum coverage",
   shift_compatibility: "shift compatibility",
-  trainer_availability: "trainer availability",
+  mentor_level: "trainer availability",
   safety_certification: "safety/certification",
 };
 const label = (type: string) => ruleLabels[type] ?? type;
@@ -462,8 +454,7 @@ export function getPlan(period: PlanningPeriod): Promise<PlanView | null> {
     provisional: true,
     items,
     excluded: actions.filter((a) => !selected.has(a.actionId)).map((a) => candidateView(a)),
-    capacity: ruleOn("development_capacity") ? ruleNumber("development_capacity", 12) : 0,
-    perEmployeeLimit: ruleOn("action_count_limit") ? ruleNumber("action_count_limit", 1) : 0,
+    capacity: ruleOn("action_count_limit") ? ruleNumber("action_count_limit", 12) : 0,
   });
 }
 

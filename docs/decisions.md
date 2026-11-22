@@ -1,6 +1,6 @@
 # Decisions
 
-Log of architectural decisions and assumptions. TECH_STACK.md expects the worked example (3 employees x 3 processes) to be recorded here; it has not been written yet.
+Log of architectural decisions and assumptions. The worked example (3 employees x 3 processes) that TECH_STACK.md expects is recorded in [Worked example](#worked-example-fyp1-table-31) and is the first engine test (`packages/planner-engine/test/worked-example.test.ts`).
 
 HICOM-dependent values are **unconfirmed placeholders** wherever they appear (O-02).
 
@@ -97,6 +97,12 @@ HICOM-dependent values are **unconfirmed placeholders** wherever they appear (O-
   - **U-14** Does the certification requirement also block **training** into a certification-required process (proposed: yes, for both action types), or only rotation? Case X1-N1 depends on it.
   - **U-15** Source of actual assignment and required headcount for the staffing reading of the minimum-staffing constraint. The ERD has neither field, so it is fixture-only (D-22) until an approved data source or ERD extension exists.
 - **O-07** Repository structure conflicts with D-04 and D-09. Commit `2d5dacc` re-added `docs/api/`, `docs/database/`, `docs/deployment/`, `docs/testing/` and `docs/user-guide/` (stub READMEs) and `prompts/`. They have not been removed; the team must decide whether to delete them again or revise D-04 and D-09.
+- **O-09** Mentor capacity. Provisional default of **2** learners per trainer per planning month (academic assumption, pending HICOM confirmation), configurable through the `mentor_capacity` constraint rule (S-02, S-05). The `planner` database does not contain the row yet: inserting it awaits approval (S-04). Monthly capacity is not simultaneous-session capacity; overlapping session times are not validated.
+- **O-10** Per-employee monthly action limit. Not in FYP1 or the database (`action_count_limit` is the plan-level H7 cap). Only the conflict rules of E-07 apply per employee. The mock planner's former per-employee limit was removed in the Phase 1 review (R-03).
+- **O-11** Action-type policy: whether rotation should be preferred over training when both are feasible (E-06), and whether one employee may receive several training actions in one month. Both are provisional engine choices pending HICOM ("action-generation rules remain configurable", FYP1 §3.1).
+- **O-12** ~~Admin settings labels use the mock vocabulary.~~ Resolved in the Phase 1 review (R-01 to R-03).
+- **O-14** ~~Safety-critical rules missing or switched off.~~ Resolved: the preview fails closed (S-01).
+- **O-13** In API mode the dashboard, print report, execution, progress and employee self-service pages still read the mock planner/coverage. They move to the engine with plan persistence (next phase).
 - ~~**O-08**~~ **Closed 2026-11-10.** The CV-N1 blocker (no valid employee in P04's quota) was resolved by Option B, recorded as D-23. Closed because the actual generator completed and all executed checks passed (`docs/stage3-dataset-report.md`).
 
 ## Stage 3 implementation decisions (technical, not HICOM policy)
@@ -151,3 +157,119 @@ These fill gaps the mapping left open while writing the generator. They do not a
 | S5.1-05 | Integrity checks updated from 51 to 53: migration consistency now expects 2 migrations and verifies both by name and completion status. |
 | S5.1-06 | All 653 seeded records verified unchanged after migration: 53/53 integrity checks pass, 3356/3356 CSV-to-DB field comparisons pass. |
 | S5.1-07 | FK transaction tests (all rolled back, zero permanent writes): valid `decidedByUserId` accepted, invalid rejected (P2003), null accepted; score breakdown fields accept both values and null. |
+
+## Worked example (FYP1 Table 3.1)
+
+The first engine test. Levels are FYP1 Table 3.1 (synthetic, illustrative). Process parameters, operational need and weights are synthetic test values chosen for this example (weights = the D-31 development placeholder), not HICOM data. Everyone is `available` on shift A in 2027-01; no restriction or certification applies; θ = 3, prerequisite 2, mentor level 4, monthly limit 3.
+
+| Employee | A (min 2, crit 3, need 3) | B (min 2, crit 5, need 4) | C (min 1, crit 2, need 2) |
+| --- | --- | --- | --- |
+| E1 | 3/4 (gap 1) | 2/3 (gap 1) | 0/0 |
+| E2 | 4/4 | 1/3 (gap 2) | 2/3 (gap 1) |
+| E3 | 2/3 (gap 1) | 3/3 | 1/2 (gap 1) |
+
+1. **Gaps.** 6 open gaps, 7 levels in total.
+2. **Coverage (level ≥ 3).** CovBase A = 2 (E1, E2, at minimum), B = 1 (E3, below), C = 0 (below). Deficits 0 / 1 / 1.
+3. **Min–max over the six gaps.** Gap 1 → 0 and gap 2 → 1. Deficit 0 → 0 and 1 → 1. Criticality 2 → 0, 3 → 1/3, 5 → 1. Need 2 → 0, 3 → 0.5, 4 → 1.
+4. **Scores (0.35 / 0.30 / 0.20 / 0.15).**
+
+   | Gap | Score |
+   | --- | --- |
+   | E2-B | 0.35 + 0.30 + 0.20 + 0.15 = **1.000** |
+   | E1-B | 0.30 + 0.20 + 0.15 = **0.650** |
+   | E2-C, E3-C | 0.30 each = **0.300** |
+   | E1-A, E3-A | 0.0667 + 0.075 = **0.141667** each |
+
+   Ties are broken by gap, then criticality, then employee id. The ranking is therefore E2-B, E1-B, E2-C, E3-C, E1-A, E3-A, with rotation before training within each pair.
+5. **Feasibility.**
+   - E2-B rotation fails H2 (1 < 2) and H4 (A would drop to 1 < 2).
+   - Every training in B or C fails H6 (no level-4 trainer).
+   - E1-B and E2-C rotations fail H4 (A would drop to 1).
+   - E3-C rotation fails H2 and H4 (B would drop to 0).
+   - E3-A rotation fails H4.
+   - Feasible: E1-A rotation (only base-qualified in A, the destination), E1-A training with E2, and E3-A training with E2.
+6. **Greedy selection.**
+   1. E1-A rotation is selected.
+   2. E1-A training is rejected: another action for the same gap is already selected.
+   3. E3-A training with E2 is selected.
+
+   Result: 2 selected; the limit of 3 is not reached. Summary: 12 candidates, 3 feasible, 9 rejected at feasibility, 1 rejected at selection.
+
+The three highest-priority gaps are all infeasible. This shows that a high score never overrides a hard constraint.
+
+## Phase 1 planning-engine decisions (provisional, 2026-11-22)
+
+Technical choices made while implementing `packages/planner-engine`. They do not answer any supervisor-dependent item (U-01 to U-15). Business-dependent ones are marked provisional and listed again under Open (O-09 to O-13).
+
+| ID | Decision |
+| --- | --- |
+| E-01 | **Independent engine.** `packages/planner-engine` has its own typed input and output and imports nothing from Prisma, Express, React, HTTP or the environment. The API (`apps/api/src/services`) reads PostgreSQL, interprets CONSTRAINT_RULE rows into a typed `RuleConfig` and calls the engine. The in-browser mock does the same from the mock tables (`apps/web/src/api/mock/engine.ts`). |
+| E-02 | **Scoring factors.** The FYP1 factors are skill gap, backup risk, process criticality and operational need (§3.1, FR-28). There is no "readiness" factor. They map one-to-one to `weightGap`, `weightBackupRisk`, `weightCriticality` and `weightNeed`. |
+| E-03 | **Backup risk.** The raw factor is `max(0, minQualifiedOperators − CovBase)` of the destination process (U-08 provisional), normalised like the other factors. FYP1 leaves this mapping configurable. |
+| E-04 | **Normalisation (FR-28).** `min_max` runs over the period's plannable gaps; with zero variance the factor is 1 if the common value is above 0, else 0. `max_scale` divides by the scale maximum: gap 4, criticality 5, need 5 (U-04 placeholders), backup risk = the largest active minimum. A missing operational need is reported as raw `null`, normalises to 0 and raises a warning. |
+| E-05 | **Ranking.** Scores are rounded to 6 decimals before ranking so that equal scores tie exactly. Tie-break: AGENTS.md rule 5 (priority desc, gap desc, criticality desc, employee id asc), then process id asc, then rotation before training. |
+| E-06 | **Candidates (provisional, O-11).** Every plannable gap produces a training candidate and a job-rotation candidate with the same score. At most one action is selected per employee–process pair. Rotation is tried first ("job rotation is considered when the employee meets the necessary conditions for exposure", FYP1 §3.1); training is the fallback. |
+| E-07 | **Conflicts (provisional, O-10).** A selected rotation releases the employee for the period (mapping §6 B), so they cannot also be a learner or trainer in another selected action. An employee already committed as learner or trainer is not released for rotation. Several training actions per employee are allowed, subject to H7. |
+| E-08 | **Greedy selection (FR-33).** One pass in rank order re-checks the state-dependent rules at each step: H4 against CovMonth without already-released employees, and H6 with trainer re-assignment and optional capacity. The ranking is fixed and each selection only tightens the constraints, so this equals repeatedly choosing the highest-ranked action that is still feasible. H7 stops selection at `action_count_limit`. |
+| E-09 | **Trainer assignment (H5, H6).** The pool is level ≥ `mentor_level`, unrestricted and certified where required. A usable trainer is `available` (not partial), not released and under capacity. The pick prefers the learner's shift, then the lowest employee id. "No qualifying trainer" fails H6 (U-13). |
+| E-10 | **Conservative missing data.** No availability record fails H3 and does not count toward CovMonth. Several rows for one employee in a period use the most restrictive status, with the shift treated as unknown. An unknown status counts as not available. A missing certification record where certification is required counts as not certified. An unknown shift fails H5. |
+| E-11 | **Level 0 and assessments.** Current 0 with target > 0 is reported and flagged but not planned while U-01 is open (`level0Policy = exclude`; `include` is supported). An in-scope level without an assessment is flagged `not_assessed`. A pair with no competency row is reported as missing, not as level 0. |
+| E-12 | **Scoring version.** The version in force for a period is the newest `effectiveDate` on or before the period's first day, ties by highest `configId`. If none applies, the preview returns 422 with the earliest effective date. |
+| E-13 | **Rule interpretation (P-07).** *Superseded in part by S-01 for essential rules.* A missing or inactive conditional rule (certification, monthly limit) is not enforced and raises a warning; `qualified_threshold` falls back to the provisional level 3. A malformed parameter returns 422 rather than a guessed value. An unrecognised `availability` parameter means partial availability blocks both action types. Duplicate single-valued rules use the lowest constraintId (with a warning), and unknown rule types raise a warning. `action_count_limit` is the plan-level H7 cap ("development capacity/action limit for the planning period", FYP1 §3.1). |
+| E-14 | **Coverage output.** The at-risk flag (FR-25) uses CovBase (D-20). CovMonth is shown next to it, counting `available` only (S3-17), with partial, unavailable and missing counts. The per-shift breakdown is informational only, because processes have no shift (P-06). |
+| E-15 | **Workspace wiring.** The engine's `exports` point to `dist/`; `apps/api` and `apps/web` depend on it (`workspace:*`, 2 lockfile link entries, no downloads). The root `build` and `dev` scripts build the packages first, as CI already does. |
+| E-16 | **API (read-only).** `GET /api/analysis/skill-gaps` and `GET /api/analysis/coverage/:period` require `gaps.view`; `GET /api/planning/preview/:period` requires `planning.view`. The routes never write to the database. Engine or configuration errors return 422 with a safe message. |
+| E-17 | **Frontend.** The gap and backup-risk tabs use the engine reports in both modes (mock mode runs the engine in the browser). In API mode the planning page is a read-only preview; mock mode keeps the earlier mock generate/decide workflow. |
+
+**Mock planner versus the documented intent.** `apps/web/src/api/mock/planning.ts` was not used as a reference. It differs from the documents in five ways:
+1. It ignores restrictions and certification in coverage (P-01).
+2. It derives backup risk from monthly availability (D-20, U-08).
+3. It blocks training for `partial` availability (U-05).
+4. It requires certification on rotation into every process, not only the configured ones.
+5. It used its own rule vocabulary, including a per-employee limit (O-10). Since R-03 it reads the documented rule types and has no per-employee limit.
+
+It remains only for the mock-mode workflow demonstration.
+
+**Validation on the seeded database (read-only, 2026-11-22).**
+- CovBase = [3,2,3,3,5,2,1,5,5,4] and the naive count = [3,2,4,3,5,2,1,5,6,4] (V3, V4).
+- CovMonth(2027-01) equals CovBase (D-21).
+- All 24 cases in `datasets/fixtures/constraint_cases.csv` give the expected result with the isolation rule.
+- The 2027-01 preview selects 3 of 108 candidates (limit 3) in under 10 ms. Workflow tables were unchanged.
+
+## Phase 1 final review (2026-11-22)
+
+| ID | Change |
+|---|---|
+| R-01 | `constraintMeta.ts` now labels every documented CONSTRAINT_RULE type (with its H1–H7 id). `action_count_limit` is described as the plan-level monthly cap, and the `safety_certification` parameter as a process id. |
+| R-02 | Rules without a parameter (`process_restriction`, `minimum_coverage`, `shift_compatibility`) can be edited: the dialog no longer requires a parameter value for them, matching the API (empty parameter is stored as null). |
+| R-03 | Mock data, the mock planner and the mock engine adapter use the documented rule types. The mock certification list comes from the `safety_certification` rows, and the mock-only per-employee limit was removed (O-10). |
+| R-04 | The shared dialog is capped to the viewport height and scrolls; the planning preview detail dialog keeps its title and close button fixed and scrolls only its body. |
+
+## Phase 1 safety-policy decisions (approved 2026-11-22, provisional for the academic pilot)
+
+| ID | Decision |
+|---|---|
+| S-01 | **Fail closed.** `GET /api/planning/preview/:period` returns 422 with an actionable message, and no recommendations, when an essential hard constraint is missing, switched off or invalid. The engine also refuses to run if H1–H6 are not active (this protects mock mode and any other caller). Disabled rules are never silently enforced, and missing ones are never silently skipped. Errors name the rule and the fix and contain no database detail. Gap and coverage analysis (`gaps.view`) stay available; they only warn. |
+| S-02 | **Mentor capacity.** Maximum learners per trainer per planning month. Default **2** (`PROVISIONAL_MENTOR_CAPACITY`, academic assumption pending HICOM; the first approved value of 1 was superseded on 2026-11-23). It counts all selected training actions in the monthly plan, is re-checked after every greedy selection, and a trainer already at capacity is skipped for the next-best trainer, or the candidate is rejected (H6, "constraint after selection"). Configurable through the `mentor_capacity` rule: whole number 1–1000, validated in the Constraint Rules form and by `PATCH /api/constraint-rules/:id` (400); an invalid or switched-off stored value makes the preview return 422; a missing rule uses 2 with a warning. This is a monthly count, **not** a limit on simultaneous training sessions; session times are not modelled or validated. The engine accepts any capacity, or `null` for unlimited. |
+| S-03 | **Conflicts.** Unchanged from E-07: a trainer who has taken a learner is committed and cannot be released for rotation; a released employee cannot train others. |
+| S-04 | **Real-database change, awaiting explicit approval (not executed).** No schema migration is needed (`constraint_type` is free text). One data row is needed so the capacity is editable in the Constraint Rules screen. Inspected 2026-11-23 (read-only): `constraint_rule` holds ids 1–10, no `mentor_capacity` row, sequence at 10 (the insert would receive id 11, no duplicate). A verified backup was taken first: `d:\All my projectsyp-backups\planner_pre-mentor-capacity_20261123_001900.dump` (custom format; contains 10 `constraint_rule` rows and 19 employees). Idempotent statement: `INSERT INTO constraint_rule (constraint_type, description, parameter_value, is_active) SELECT 'mentor_capacity', 'Maximum learners per trainer per planning month (provisional; pending HICOM confirmation)', '2', true WHERE NOT EXISTS (SELECT 1 FROM constraint_rule WHERE constraint_type = 'mentor_capacity');` Until it is applied, `pnpm db:check` reports 4 expected failures (rule count 11, total seed rows 655, constraint_rule sequence 11 and the `mentor_capacity` rule), all caused by the missing row, because the seed fixture and checker already expect the new row. |
+
+**Which constraints are essential.**
+
+| Constraint | Treatment |
+|---|---|
+| H1 process restriction | Essential |
+| H2 prerequisite level | Essential (rotation) |
+| H3 availability (parameter `partial:training_only` or `partial:blocked`) | Essential |
+| H4 minimum coverage | Essential |
+| H5 shift compatibility | Essential |
+| H6 `mentor_level` | Essential |
+| H1 certification (`safety_certification`, one row per process) | Conditional per process. No rows is allowed (warning). A switched-off row or an invalid process id returns 422. |
+| H6 `mentor_capacity` | Optional (default 2, provisional); invalid or switched off returns 422 |
+| H7 `action_count_limit` | Optional; absent or off means no monthly cap (warning) |
+| `qualified_threshold` | Missing uses the provisional level 3 (warning); an invalid value returns 422 |
+
+| ID | Change (2026-11-23, trainer capacity configurable) |
+|---|---|
+| S-05 | `mentor_capacity` added to the dataset generator (`datasets/scripts/config.py`), the seed CSV and provenance (CR-11), the dataset validator count (11), `prisma/check-integrity.ts` (count 11 plus a check that exactly one valid `mentor_capacity` rule exists) and `docs/dataset-mapping.md` §9.5. The seed CSVs are gitignored local data; the tracked generator config is the durable source. The mock-mode rule list has the same row with value 2. |
+

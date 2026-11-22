@@ -3,11 +3,19 @@
   "version": "1.0.0",
   "description": "Core planning engine for job rotation and multi-skill development",
   "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "vitest run"
   },
   "dependencies": {},
   "devDependencies": {

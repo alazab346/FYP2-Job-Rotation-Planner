@@ -15,10 +15,10 @@ export const statusMeta: Record<ItemStatus, { label: string; className: string }
 };
 
 export const constraintLabel: Record<string, string> = {
-  prerequisite_competency: "Prerequisite competency",
-  employee_availability: "Employee availability",
-  minimum_staffing: "Minimum staffing",
+  prerequisite_level: "Prerequisite competency",
+  availability: "Employee availability",
+  minimum_coverage: "Minimum coverage",
   shift_compatibility: "Shift compatibility",
-  trainer_availability: "Trainer availability",
+  mentor_level: "Trainer availability",
   safety_certification: "Safety / certification",
 };

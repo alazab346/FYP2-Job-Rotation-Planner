@@ -514,7 +514,10 @@ export function updateConstraintRule(
   const row = constraintRules.find((r) => r.constraintId === id);
   if (!row) return fail("Constraint rule not found.");
   if (!input.description.trim()) return fail("Enter a description.");
-  if (!input.parameterValue.trim()) return fail("Enter a parameter value.");
+  if (row.constraintType === "mentor_capacity" && !/^\d+$/.test(input.parameterValue.trim()))
+    return fail("Trainer capacity must be a whole number from 1 to 1000 learners per trainer per month.");
+  if (row.constraintType === "mentor_capacity" && (Number(input.parameterValue) < 1 || Number(input.parameterValue) > 1000))
+    return fail("Trainer capacity must be a whole number from 1 to 1000 learners per trainer per month.");
   Object.assign(row, { ...input, description: input.description.trim(), parameterValue: input.parameterValue.trim() });
   return respond(row);
 }

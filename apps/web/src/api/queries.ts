@@ -8,6 +8,7 @@ import * as scoringConfigurations from "./scoring-configurations";
 import * as constraintRules from "./constraint-rules";
 import * as availability from "./availability";
 import * as eligibility from "./eligibility";
+import * as analysis from "./analysis";
 import * as users from "./users";
 import * as competency from "./competency";
 import * as permissions from "./permissions";
@@ -33,6 +34,9 @@ export const queryKeys = {
   assessments: ["assessments"] as const,
   planningSettings: ["planning-settings"] as const,
   coverage: (period: string) => ["coverage", period] as const,
+  skillGapReport: ["analysis", "skill-gaps"] as const,
+  coverageReport: (period: string) => ["analysis", "coverage", period] as const,
+  planPreview: (period: string) => ["planning-preview", period] as const,
   plan: (period: string) => ["plan", period] as const,
   execution: (period: string) => ["execution", period] as const,
   progress: ["progress"] as const,
@@ -185,14 +189,14 @@ export const useSetTargetLevel = () =>
   useInvalidatingMutation(
     ({ employeeId, processId, targetLevel }: { employeeId: number; processId: number; targetLevel: number }) =>
       competency.setTargetLevel(employeeId, processId, targetLevel),
-    [queryKeys.competencies],
+    [queryKeys.competencies, ["analysis"], ["planning-preview"]],
   );
 export const useRecordAssessment = () =>
   useInvalidatingMutation(
     ({ input, assessedByUserId }: { input: api.AssessmentInput; assessedByUserId: number }) =>
       competency.recordAssessment(input, assessedByUserId),
     // FR-40: a new level changes gaps, coverage and the execution view.
-    [queryKeys.competencies, queryKeys.assessments, ["coverage"], ["execution"], ["progress"]],
+    [queryKeys.competencies, queryKeys.assessments, ["coverage"], ["execution"], ["progress"], ["analysis"], ["planning-preview"]],
   );
 
 // ---------------------------------------------------------------- gap & coverage (FR-23 to FR-25)
@@ -202,6 +206,14 @@ export const usePlanningSettings = () =>
 /** Coverage depends on competencies, availability and processes: refetched whenever it is shown. */
 export const useCoverage = (period: string) =>
   useQuery({ queryKey: queryKeys.coverage(period), queryFn: () => api.getCoverage(period), staleTime: 0 });
+
+// Planning engine (packages/planner-engine): calculated on every read, never stored.
+export const useSkillGapReport = () =>
+  useQuery({ queryKey: queryKeys.skillGapReport, queryFn: analysis.getSkillGapReport, staleTime: 0, retry: false });
+export const useCoverageReport = (period: string) =>
+  useQuery({ queryKey: queryKeys.coverageReport(period), queryFn: () => analysis.getCoverageReport(period), staleTime: 0, retry: false });
+export const usePlanPreview = (period: string) =>
+  useQuery({ queryKey: queryKeys.planPreview(period), queryFn: () => analysis.getPlanPreview(period), staleTime: 0, retry: false });
 
 // ---------------------------------------------------------------- monthly planning (FR-29 to FR-38, FR-44)
 
