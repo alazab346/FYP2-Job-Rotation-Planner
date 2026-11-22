@@ -1,4 +1,5 @@
 import type { Candidate } from "./candidates.js";
+import type { ActionType } from "./types.js";
 import { evaluateAction, initialState, outcome, type ActionEvaluation, type SelectionState } from "./constraints/index.js";
 import { isFullyAvailable, type WorkforceIndex } from "./context.js";
 import type { CandidateDecision, ConstraintOutcome, RuleId } from "./types.js";
@@ -16,10 +17,17 @@ export interface SelectionOutcome {
 }
 
 const failedRules = (checks: ConstraintOutcome[]): RuleId[] => checks.filter((c) => c.result === "fail").map((c) => c.ruleId);
-const failReasons = (checks: ConstraintOutcome[]) => checks.filter((c) => c.result === "fail").map((c) => `${c.ruleId}: ${c.reason}`);
+export const failReasons = (checks: ConstraintOutcome[]) => checks.filter((c) => c.result === "fail").map((c) => `${c.ruleId}: ${c.reason}`);
+
+/** The parts of an action that selection state depends on. */
+export interface ActionRef {
+  employeeId: number;
+  processId: number;
+  actionType: ActionType;
+}
 
 /** Applies a selected action to the state: rotation releases the learner, training books the trainer. */
-function commit(index: WorkforceIndex, c: Candidate, trainerId: number | null, state: SelectionState) {
+export function commit(index: WorkforceIndex, c: ActionRef, trainerId: number | null, state: SelectionState) {
   state.selectedCount++;
   state.selectedPairs.add(`${c.employeeId}:${c.processId}`);
   state.committed.add(c.employeeId);
@@ -36,7 +44,7 @@ function commit(index: WorkforceIndex, c: Candidate, trainerId: number | null, s
 }
 
 /** Structural conflicts with earlier selections (E-07); null when there is none. */
-function conflict(c: Candidate, state: SelectionState): { code: "pair_already_selected" | "learner_released" | "learner_committed"; reason: string } | null {
+export function conflict(c: ActionRef, state: SelectionState): { code: "pair_already_selected" | "learner_released" | "learner_committed"; reason: string } | null {
   if (state.selectedPairs.has(`${c.employeeId}:${c.processId}`))
     return { code: "pair_already_selected", reason: "Another action for the same employee and process is already selected." };
   if (state.released.has(c.employeeId))
