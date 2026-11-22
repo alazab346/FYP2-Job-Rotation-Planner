@@ -291,6 +291,42 @@ describe("PATCH /api/constraint-rules/:id", () => {
   });
 });
 
+describe("PATCH /api/constraint-rules/:id (trainer capacity)", () => {
+  let capacityId: number;
+
+  beforeEach(async () => {
+    const rule = await testPrisma.constraintRule.create({
+      data: { constraintType: "mentor_capacity", description: "Trainer capacity", parameterValue: "2", isActive: true },
+    });
+    capacityId = rule.constraintId;
+  });
+
+  it.each(["1", "3", "1000"])("lets an administrator set the capacity to %s", async (value) => {
+    const res = await authed("patch", `/api/constraint-rules/${capacityId}`, seed.adminToken).send({ parameterValue: value });
+    expect(res.status).toBe(200);
+    expect(res.body.parameterValue).toBe(value);
+    expect((await testPrisma.constraintRule.findUnique({ where: { constraintId: capacityId } }))?.parameterValue).toBe(value);
+  });
+
+  it.each(["0", "-2", "1001", "2.5", "many", ""])("rejects the invalid capacity %j without changing the stored value", async (value) => {
+    const res = await authed("patch", `/api/constraint-rules/${capacityId}`, seed.adminToken).send({ parameterValue: value });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("Trainer capacity must be a whole number from 1 to 1000");
+    expect((await testPrisma.constraintRule.findUnique({ where: { constraintId: capacityId } }))?.parameterValue).toBe("2");
+  });
+
+  it("still lets the rule be switched off or described without touching the parameter", async () => {
+    const res = await authed("patch", `/api/constraint-rules/${capacityId}`, seed.adminToken).send({ isActive: false, description: "x" });
+    expect(res.status).toBe(200);
+    expect(res.body.parameterValue).toBe("2");
+  });
+
+  it("keeps the capacity change behind settings.manage", async () => {
+    const res = await authed("patch", `/api/constraint-rules/${capacityId}`, seed.viewerToken).send({ parameterValue: "3" });
+    expect(res.status).toBe(403);
+  });
+});
+
 // ================================================================
 // Employee Availability
 // ================================================================
