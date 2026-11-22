@@ -1,6 +1,6 @@
 // Prepares engine input from PostgreSQL (read-only). All tables are read in one parallel batch, filtered
 // by period where the data is per period, so the number of queries does not grow with the workforce.
-import type { EngineWarning, PlanningInput, WorkforceData } from "@job-planner/planner-engine";
+import type { CoverageInput, EngineWarning, PlanningInput, WorkforceData } from "@job-planner/planner-engine";
 import { prisma } from "../lib/prisma.js";
 import { FACTOR_SCALES, noScoringMessage, resolveRules, scoringConfigFor, type ResolvedRules } from "./planning-rules.js";
 
@@ -81,5 +81,16 @@ export async function preparePlanning(period: string): Promise<Prepared<Planning
     rules: resolved.rules,
     warnings: [...resolved.warnings.analysis, ...resolved.warnings.planning],
     issues,
+  };
+}
+
+/** Current inputs for revalidating a saved plan's actions (FR-36): same rules as planning, no scoring needed. */
+export async function prepareRevalidation(period: string): Promise<Prepared<CoverageInput>> {
+  const { data, availability, resolved } = await loadTables(period);
+  return {
+    input: { ...data, period, availability, rules: resolved.rules },
+    rules: resolved.rules,
+    warnings: [...resolved.warnings.analysis, ...resolved.warnings.planning],
+    issues: [...resolved.issues.analysis, ...resolved.issues.planning],
   };
 }
