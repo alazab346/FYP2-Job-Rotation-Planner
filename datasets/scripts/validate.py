@@ -47,7 +47,7 @@ PK = {"role": "roleId", "app_user": "userId", "department": "departmentId", "emp
       "constraint_rule": "constraintId"}
 COUNTS = {"role": 3, "app_user": 2, "department": 1, "employee": 19, "process": 10, "workstation": 10,
           "competency": 190, "competency_assessment": 190, "employee_process_eligibility": 44,
-          "employee_availability": 114, "operational_need": 60, "constraint_rule": 10}
+          "employee_availability": 114, "operational_need": 60, "constraint_rule": 11}
 
 # Approved coverage scenario (Stage 3 task, section 5).
 EXPECTED_STATE = {2: "below", 6: "below", 7: "below", 3: "at", 4: "at",

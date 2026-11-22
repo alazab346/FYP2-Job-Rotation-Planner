@@ -54,7 +54,7 @@ async function main() {
     },
     constraint_rule: {
       actual: await prisma.constraintRule.count(),
-      expected: 10,
+      expected: 11,
     },
   };
 
@@ -147,7 +147,7 @@ async function main() {
     { table: "employee_process_eligibility", col: "eligibility_id", expected: 44 },
     { table: "employee_availability", col: "availability_id", expected: 114 },
     { table: "operational_need", col: "operational_need_id", expected: 60 },
-    { table: "constraint_rule", col: "constraint_id", expected: 10 },
+    { table: "constraint_rule", col: "constraint_id", expected: 11 },
   ];
 
   for (const { table, col, expected } of seqChecks) {
@@ -245,6 +245,16 @@ async function main() {
     "shiftIdentifier in {A, B}",
     badShift[0].cnt === 0n,
     `${badShift[0].cnt} unexpected`,
+  );
+
+  // Trainer capacity (mentor_capacity): exactly one record, positive whole number from 1 to 1000
+  console.log("\n--- Trainer capacity rule ---");
+  const capacityRules = await prisma.constraintRule.findMany({ where: { constraintType: "mentor_capacity" } });
+  const capacityValue = Number(capacityRules[0]?.parameterValue);
+  check(
+    "mentor_capacity rule exists once with a whole number 1-1000",
+    capacityRules.length === 1 && Number.isInteger(capacityValue) && capacityValue >= 1 && capacityValue <= 1000,
+    `${capacityRules.length} record(s)`,
   );
 
   // 10. Additional FK checks

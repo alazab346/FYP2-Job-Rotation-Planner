@@ -88,6 +88,7 @@ CONSTRAINT_RULES = [
     ("shift_compatibility", "Trainer and learner must be on the same shift", "", "true"),
     ("mentor_level", "Minimum level of an internal trainer", "4", "true"),
     ("action_count_limit", "Monthly action limit (test value)", "3", "true"),
+    ("mentor_capacity", "Maximum learners per trainer per planning month (provisional; pending HICOM confirmation)", "2", "true"),
 ]
 
 ELIG_CERT = "certification"
