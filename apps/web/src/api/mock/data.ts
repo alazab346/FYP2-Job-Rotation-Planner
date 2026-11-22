@@ -138,16 +138,17 @@ export const scoringConfigurations: ScoringConfiguration[] = [
   },
 ];
 
-/** FR-30: hard-constraint rules (report §2.x, §3.1). Types are fixed; the engine implements each one. */
+/** FR-30: hard-constraint rules, same types as CONSTRAINT_RULE (P-07); the qualified threshold is planningSettings. */
 export const constraintRules: ConstraintRule[] = [
-  { constraintId: 1, constraintType: "prerequisite_competency", description: "Minimum current level in the process before a job rotation is allowed.", parameterValue: "2", isActive: true },
-  { constraintId: 2, constraintType: "employee_availability", description: "The employee must be available in the planning period.", parameterValue: "available", isActive: true },
-  { constraintId: 3, constraintType: "minimum_staffing", description: "The employee's current process must keep at least its minimum qualified operators while they train or rotate.", parameterValue: "process_minimum", isActive: true },
-  { constraintId: 4, constraintType: "shift_compatibility", description: "Trainee and trainer/mentor must work the same shift.", parameterValue: "same_shift", isActive: true },
-  { constraintId: 5, constraintType: "trainer_availability", description: "A trainer/mentor at this level or above must be available for the process.", parameterValue: "4", isActive: true },
-  { constraintId: 6, constraintType: "safety_certification", description: "The employee must hold the safety/certification eligibility required by the process.", parameterValue: "eligible", isActive: true },
-  { constraintId: 7, constraintType: "action_count_limit", description: "Maximum development actions per employee per planning period.", parameterValue: "1", isActive: true },
-  { constraintId: 8, constraintType: "development_capacity", description: "Maximum development actions in one monthly plan.", parameterValue: "12", isActive: true },
+  { constraintId: 1, constraintType: "safety_certification", description: "Welding (process 1) requires a current certification for the learner and the trainer.", parameterValue: "1", isActive: true },
+  { constraintId: 2, constraintType: "process_restriction", description: "An active process restriction blocks the employee from that process.", parameterValue: "", isActive: true },
+  { constraintId: 3, constraintType: "prerequisite_level", description: "Minimum current level in the process before a job rotation is allowed.", parameterValue: "2", isActive: true },
+  { constraintId: 4, constraintType: "availability", description: "The employee must be available in the planning period; partial availability allows training only.", parameterValue: "partial:training_only", isActive: true },
+  { constraintId: 5, constraintType: "minimum_coverage", description: "A job rotation must not leave another process the employee backs up below its minimum qualified operators.", parameterValue: "", isActive: true },
+  { constraintId: 6, constraintType: "shift_compatibility", description: "Trainee and trainer/mentor must work the same shift.", parameterValue: "", isActive: true },
+  { constraintId: 7, constraintType: "mentor_level", description: "A trainer/mentor at this level or above must be available for the process.", parameterValue: "4", isActive: true },
+  { constraintId: 8, constraintType: "action_count_limit", description: "Maximum development actions in one monthly plan.", parameterValue: "12", isActive: true },
+  { constraintId: 9, constraintType: "mentor_capacity", description: "Maximum learners one trainer/mentor can take per planning month (not simultaneous-session capacity). Provisional value pending HICOM confirmation.", parameterValue: "2", isActive: true },
 ];
 
 /** FR-30 feasibility input: availability per employee per planning period. */

@@ -8,14 +8,24 @@ import { PageHeader } from "@/components/PageHeader";
 import { PeriodSelect } from "@/components/PeriodSelect";
 import { SyntheticDataNotice } from "@/components/SyntheticDataNotice";
 import { notifyError } from "@/components/crud/hooks";
+import { authMode } from "@/api/auth";
 import { useGeneratePlan, usePlan } from "@/api/queries";
 import { defaultPlanningPeriod, formatPeriod } from "@/lib/period";
 import { cn } from "@/lib/utils";
 import { ExcludedCard } from "./ExcludedCard";
 import { RecommendationsTable } from "./RecommendationsTable";
+import { PlanPreviewPage } from "./preview/PlanPreviewPage";
 
-/** FR-29, FR-31 to FR-38, FR-44: generate, review and decide the monthly plan. */
+/**
+ * API mode: read-only preview from the planning engine (no plan persistence or decisions yet).
+ * Mock mode: the in-browser demo of the full generate → decide workflow.
+ */
 export function PlanningPage() {
+  return authMode === "api" ? <PlanPreviewPage /> : <MockPlanningPage />;
+}
+
+/** FR-29, FR-31 to FR-38, FR-44: generate, review and decide the monthly plan (mock mode). */
+function MockPlanningPage() {
   const [period, setPeriod] = useState(defaultPlanningPeriod);
   const plan = usePlan(period);
   const generate = useGeneratePlan(period);
@@ -83,7 +93,7 @@ export function PlanningPage() {
       ) : (
         <div className="space-y-6">
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <Stat label="Recommended" value={items.length} note={`Capacity ${plan.data.capacity || "∞"} · ${plan.data.perEmployeeLimit || "∞"} per employee`} />
+            <Stat label="Recommended" value={items.length} note={`Monthly limit ${plan.data.capacity || "∞"}`} />
             <Stat label="Approved" value={count("approved")} tone="success" />
             <Stat label="Modified" value={count("modified")} tone="info" />
             <Stat label="Rejected" value={count("rejected")} tone="danger" />
