@@ -4,9 +4,9 @@
   "private": true,
   "description": "Job Rotation & Multi-Skill Development Planner (HICOM Engineering) - FYP2, CCC3013 Group 12",
   "scripts": {
-    "dev": "pnpm --parallel --filter api --filter web dev",
+    "dev": "pnpm --filter @job-planner/planner-engine build && pnpm --parallel --filter api --filter web dev",
     "lint": "pnpm --filter web lint",
-    "build": "pnpm --filter web build && pnpm --filter api build",
+    "build": "pnpm --filter \"./packages/*\" build && pnpm --filter web build && pnpm --filter api build",
     "test": "pnpm -r --if-present test",
     "db:migrate": "pnpm prisma migrate dev",
     "db:deploy": "pnpm prisma migrate deploy",
