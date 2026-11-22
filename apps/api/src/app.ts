@@ -16,6 +16,7 @@ import { constraintRulesRouter } from "./routes/constraint-rules.js";
 import { availabilityRouter } from "./routes/availability.js";
 import { eligibilityRouter } from "./routes/eligibility.js";
 import { planningAnalysisRouter } from "./routes/planning-analysis.js";
+import { monthlyPlansRouter } from "./routes/monthly-plans.js";
 import { passwordResetRouter } from "./routes/password-reset.js";
 
 export function createApp() {
@@ -53,6 +54,7 @@ export function createApp() {
   app.use("/api", availabilityRouter);
   app.use("/api", eligibilityRouter);
   app.use("/api", planningAnalysisRouter);
+  app.use("/api", monthlyPlansRouter);
   app.use("/api", passwordResetRouter);
 
   app.use(notFound);

@@ -14,6 +14,8 @@ import * as competency from "./competency";
 import * as permissions from "./permissions";
 import * as account from "./account";
 import * as planning from "./mock/planning";
+import * as monthlyPlans from "./monthly-plans";
+import type { DecisionRequest } from "@job-planner/shared";
 
 export const queryKeys = {
   health: ["health"] as const,
@@ -38,6 +40,9 @@ export const queryKeys = {
   coverageReport: (period: string) => ["analysis", "coverage", period] as const,
   planPreview: (period: string) => ["planning-preview", period] as const,
   plan: (period: string) => ["plan", period] as const,
+  savedPlans: (period: string) => ["monthly-plans", "list", period] as const,
+  savedPlan: (planId: number) => ["monthly-plans", "detail", planId] as const,
+  itemHistory: (planId: number, planItemId: number) => ["monthly-plans", "history", planId, planItemId] as const,
   execution: (period: string) => ["execution", period] as const,
   progress: ["progress"] as const,
   me: (employeeId: number | null) => ["me", employeeId] as const,
@@ -228,6 +233,25 @@ export const useDecide = (period: string) =>
   );
 export const useClearDecision = (period: string) =>
   useInvalidatingMutation((planItemId: number) => planning.clearDecision(planItemId), [queryKeys.plan(period)]);
+
+// ---------------------------------------------------------------- saved monthly plans (API mode, FR-34 to FR-38)
+
+export const useSavedPlans = (period: string) =>
+  useQuery({ queryKey: queryKeys.savedPlans(period), queryFn: () => monthlyPlans.listPlans(period), staleTime: 0 });
+export const useSavedPlan = (planId: number | null) =>
+  useQuery({ queryKey: queryKeys.savedPlan(planId ?? 0), queryFn: () => monthlyPlans.getPlan(planId!), enabled: planId !== null, staleTime: 0 });
+export const useItemHistory = (planId: number, planItemId: number) =>
+  useQuery({ queryKey: queryKeys.itemHistory(planId, planItemId), queryFn: () => monthlyPlans.getItemHistory(planId, planItemId), staleTime: 0 });
+
+/** Workflow writes refresh every saved-plan query on success and on error (a 409 means the data moved on). */
+function useWorkflowMutation<TVariables, TResult>(mutationFn: (variables: TVariables) => Promise<TResult>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn, onSettled: () => queryClient.invalidateQueries({ queryKey: ["monthly-plans"] }) });
+}
+export const useGenerateDraft = (period: string) => useWorkflowMutation((replaceDraft: boolean) => monthlyPlans.generateDraft(period, replaceDraft));
+export const useDecideItem = (planId: number) =>
+  useWorkflowMutation(({ planItemId, body }: { planItemId: number; body: DecisionRequest }) => monthlyPlans.decide(planId, planItemId, body));
+export const useFinalizePlan = (planId: number) => useWorkflowMutation((expectedVersion: number) => monthlyPlans.finalize(planId, expectedVersion));
 
 // ---------------------------------------------------------------- execution (FR-39, FR-40)
 

@@ -45,11 +45,11 @@ model RolePermission {
 }
 
 model AppUser {
-  userId          Int    @id @default(autoincrement()) @map("user_id")
-  roleId          Int    @map("role_id")
-  loginIdentifier String @unique @map("login_identifier") @db.VarChar(100)
-  passwordHash    String @map("password_hash") @db.VarChar(255)
-  accountStatus   String @map("account_status") @db.VarChar(20)
+  userId             Int       @id @default(autoincrement()) @map("user_id")
+  roleId             Int       @map("role_id")
+  loginIdentifier    String    @unique @map("login_identifier") @db.VarChar(100)
+  passwordHash       String    @map("password_hash") @db.VarChar(255)
+  accountStatus      String    @map("account_status") @db.VarChar(20)
   // D-35: account profile and password management (ERD addition).
   fullName           String?   @map("full_name") @db.VarChar(100)
   email              String?   @unique @db.VarChar(255)
@@ -60,18 +60,20 @@ model AppUser {
   passwordChangedAt  DateTime? @map("password_changed_at")
   createdAt          DateTime  @default(now()) @map("created_at")
 
-  role        Role                  @relation(fields: [roleId], references: [roleId], onDelete: Restrict)
-  employee    Employee?
-  assessments CompetencyAssessment[]
+  role                Role                   @relation(fields: [roleId], references: [roleId], onDelete: Restrict)
+  employee            Employee?
+  assessments         CompetencyAssessment[]
   supervisorDecisions SupervisorDecision[]
+  generatedPlans      MonthlyPlan[]          @relation("PlanGeneratedBy")
+  finalizedPlans      MonthlyPlan[]          @relation("PlanFinalizedBy")
   passwordResetTokens PasswordResetToken[]
 
   @@map("app_user")
 }
 
 model Department {
-  departmentId Int    @id @default(autoincrement()) @map("department_id")
-  name         String @db.VarChar(200)
+  departmentId Int     @id @default(autoincrement()) @map("department_id")
+  name         String  @db.VarChar(200)
   isActive     Boolean @default(true) @map("is_active")
 
   employees Employee[]
@@ -81,36 +83,38 @@ model Department {
 }
 
 model Employee {
-  employeeId   Int    @id @default(autoincrement()) @map("employee_id")
-  userId       Int?   @unique @map("user_id")
-  departmentId Int    @map("department_id")
-  name         String @db.VarChar(100)
+  employeeId   Int     @id @default(autoincrement()) @map("employee_id")
+  userId       Int?    @unique @map("user_id")
+  departmentId Int     @map("department_id")
+  name         String  @db.VarChar(100)
   isActive     Boolean @default(true) @map("is_active")
 
-  user         AppUser?    @relation(fields: [userId], references: [userId], onDelete: SetNull)
-  department   Department  @relation(fields: [departmentId], references: [departmentId], onDelete: Restrict)
-  competencies Competency[]
-  eligibilities EmployeeProcessEligibility[]
-  availabilities EmployeeAvailability[]
-  candidateActions CandidateAction[] @relation("LearnerActions")
-  trainerActions   CandidateAction[] @relation("TrainerActions")
+  user                     AppUser?                     @relation(fields: [userId], references: [userId], onDelete: SetNull)
+  department               Department                   @relation(fields: [departmentId], references: [departmentId], onDelete: Restrict)
+  competencies             Competency[]
+  eligibilities            EmployeeProcessEligibility[]
+  availabilities           EmployeeAvailability[]
+  candidateActions         CandidateAction[]            @relation("LearnerActions")
+  trainerActions           CandidateAction[]            @relation("TrainerActions")
+  effectiveTrainerItems    MonthlyPlanItem[]            @relation("EffectiveTrainer")
+  modifiedTrainerDecisions SupervisorDecision[]         @relation("ModifiedTrainer")
 
   @@index([departmentId])
   @@map("employee")
 }
 
 model Process {
-  processId            Int    @id @default(autoincrement()) @map("process_id")
-  departmentId         Int    @map("department_id")
-  name                 String @db.VarChar(200)
-  minQualifiedOperators Int   @map("min_qualified_operators")
-  criticalityRating    Int    @map("criticality_rating")
-  isActive             Boolean @default(true) @map("is_active")
+  processId             Int     @id @default(autoincrement()) @map("process_id")
+  departmentId          Int     @map("department_id")
+  name                  String  @db.VarChar(200)
+  minQualifiedOperators Int     @map("min_qualified_operators")
+  criticalityRating     Int     @map("criticality_rating")
+  isActive              Boolean @default(true) @map("is_active")
 
-  department     Department    @relation(fields: [departmentId], references: [departmentId], onDelete: Restrict)
-  workstations   Workstation[]
-  competencies   Competency[]
-  eligibilities  EmployeeProcessEligibility[]
+  department       Department                   @relation(fields: [departmentId], references: [departmentId], onDelete: Restrict)
+  workstations     Workstation[]
+  competencies     Competency[]
+  eligibilities    EmployeeProcessEligibility[]
   operationalNeeds OperationalNeed[]
   candidateActions CandidateAction[]
 
@@ -118,9 +122,9 @@ model Process {
 }
 
 model Workstation {
-  workstationId Int    @id @default(autoincrement()) @map("workstation_id")
-  processId     Int    @map("process_id")
-  name          String @db.VarChar(100)
+  workstationId Int     @id @default(autoincrement()) @map("workstation_id")
+  processId     Int     @map("process_id")
+  name          String  @db.VarChar(100)
   isActive      Boolean @default(true) @map("is_active")
 
   process Process @relation(fields: [processId], references: [processId], onDelete: Restrict)
@@ -137,8 +141,8 @@ model Competency {
   currentLevel Int @map("current_level")
   targetLevel  Int @map("target_level")
 
-  employee    Employee              @relation(fields: [employeeId], references: [employeeId], onDelete: Restrict)
-  process     Process               @relation(fields: [processId], references: [processId], onDelete: Restrict)
+  employee    Employee               @relation(fields: [employeeId], references: [employeeId], onDelete: Restrict)
+  process     Process                @relation(fields: [processId], references: [processId], onDelete: Restrict)
   assessments CompetencyAssessment[]
 
   @@unique([employeeId, processId])
@@ -234,26 +238,35 @@ model ConstraintRule {
 // ─── Workflow entities ──────────────────────────────────────────────
 
 model CandidateAction {
-  candidateActionId      Int     @id @default(autoincrement()) @map("candidate_action_id")
-  employeeId             Int     @map("employee_id")
-  processId              Int     @map("process_id")
-  trainerEmployeeId      Int?    @map("trainer_employee_id")
-  actionType             String  @map("action_type") @db.VarChar(20)
-  planningPeriod         String  @map("planning_period") @db.VarChar(7)
-  priorityScore          Float   @map("priority_score")
-  gapComponent           Float?  @map("gap_component")
-  backupRiskComponent    Float?  @map("backup_risk_component")
-  criticalityComponent   Float?  @map("criticality_component")
-  needComponent          Float?  @map("need_component")
-  isFeasible             Boolean @map("is_feasible")
+  candidateActionId    Int     @id @default(autoincrement()) @map("candidate_action_id")
+  employeeId           Int     @map("employee_id")
+  processId            Int     @map("process_id")
+  trainerEmployeeId    Int?    @map("trainer_employee_id")
+  actionType           String  @map("action_type") @db.VarChar(20)
+  planningPeriod       String  @map("planning_period") @db.VarChar(7)
+  priorityScore        Float   @map("priority_score")
+  gapComponent         Float?  @map("gap_component")
+  backupRiskComponent  Float?  @map("backup_risk_component")
+  criticalityComponent Float?  @map("criticality_component")
+  needComponent        Float?  @map("need_component")
+  isFeasible           Boolean @map("is_feasible")
+  // Phase 2 traceability (NFR-2): the plan version this candidate was generated for, its rank, the levels at
+  // generation time and the engine's full evidence (score breakdown, H1–H7 results, explanation).
+  monthlyPlanId        Int?    @map("monthly_plan_id")
+  priorityRank         Int?    @map("priority_rank")
+  currentLevel         Int?    @map("current_level")
+  targetLevel          Int?    @map("target_level")
+  evidence             Json?
 
-  employee          Employee                @relation("LearnerActions", fields: [employeeId], references: [employeeId], onDelete: Restrict)
-  process           Process                 @relation(fields: [processId], references: [processId], onDelete: Restrict)
-  trainer           Employee?               @relation("TrainerActions", fields: [trainerEmployeeId], references: [employeeId], onDelete: SetNull)
-  constraintChecks  ActionConstraintCheck[]
-  monthlyPlanItems  MonthlyPlanItem[]
-  supervisorDecision SupervisorDecision?
+  monthlyPlan         MonthlyPlan?            @relation(fields: [monthlyPlanId], references: [monthlyPlanId], onDelete: Restrict)
+  employee            Employee                @relation("LearnerActions", fields: [employeeId], references: [employeeId], onDelete: Restrict)
+  process             Process                 @relation(fields: [processId], references: [processId], onDelete: Restrict)
+  trainer             Employee?               @relation("TrainerActions", fields: [trainerEmployeeId], references: [employeeId], onDelete: SetNull)
+  constraintChecks    ActionConstraintCheck[]
+  monthlyPlanItems    MonthlyPlanItem[]
+  supervisorDecisions SupervisorDecision[]
 
+  @@index([monthlyPlanId, priorityRank])
   @@map("candidate_action")
 }
 
@@ -271,53 +284,81 @@ model ActionConstraintCheck {
 }
 
 model MonthlyPlan {
-  monthlyPlanId   Int      @id @default(autoincrement()) @map("monthly_plan_id")
-  planningPeriod  String   @map("planning_period") @db.VarChar(7)
-  configId        Int      @map("config_id")
-  generatedAt     DateTime @default(now()) @map("generated_at")
-  status          String   @db.VarChar(20)
+  monthlyPlanId     Int       @id @default(autoincrement()) @map("monthly_plan_id")
+  planningPeriod    String    @map("planning_period") @db.VarChar(7)
+  configId          Int       @map("config_id")
+  generatedAt       DateTime  @default(now()) @map("generated_at")
+  // draft | in_review | finalized | superseded (docs/decisions.md, Phase 2 workflow)
+  status            String    @db.VarChar(20)
+  generatedByUserId Int?      @map("generated_by_user_id")
+  // Equals planningPeriod while the plan is not superseded, otherwise NULL: at most one active plan per period.
+  activePeriod      String?   @unique @map("active_period") @db.VarChar(7)
+  // Optimistic-concurrency counter, incremented on every change to the plan or its items.
+  version           Int       @default(1)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+  finalizedAt       DateTime? @map("finalized_at")
+  finalizedByUserId Int?      @map("finalized_by_user_id")
 
   scoringConfiguration ScoringConfiguration @relation(fields: [configId], references: [configId], onDelete: Restrict)
+  generatedBy          AppUser?             @relation("PlanGeneratedBy", fields: [generatedByUserId], references: [userId], onDelete: Restrict)
+  finalizedBy          AppUser?             @relation("PlanFinalizedBy", fields: [finalizedByUserId], references: [userId], onDelete: Restrict)
   items                MonthlyPlanItem[]
+  candidateActions     CandidateAction[]
 
+  @@index([planningPeriod])
   @@map("monthly_plan")
 }
 
 model MonthlyPlanItem {
-  planItemId          Int     @id @default(autoincrement()) @map("plan_item_id")
-  monthlyPlanId       Int     @map("monthly_plan_id")
-  candidateActionId   Int     @map("candidate_action_id")
-  effectiveActionType String  @map("effective_action_type") @db.VarChar(20)
-  modificationNotes   String? @map("modification_notes") @db.Text
+  planItemId                 Int      @id @default(autoincrement()) @map("plan_item_id")
+  monthlyPlanId              Int      @map("monthly_plan_id")
+  candidateActionId          Int      @map("candidate_action_id")
+  effectiveActionType        String   @map("effective_action_type") @db.VarChar(20)
+  modificationNotes          String?  @map("modification_notes") @db.Text
+  effectiveTrainerEmployeeId Int?     @map("effective_trainer_employee_id")
+  // pending | approved | modified | rejected | needs_review
+  status                     String   @default("pending") @db.VarChar(20)
+  selectionOrder             Int?     @map("selection_order")
+  version                    Int      @default(1)
+  updatedAt                  DateTime @default(now()) @updatedAt @map("updated_at")
 
-  monthlyPlan     MonthlyPlan     @relation(fields: [monthlyPlanId], references: [monthlyPlanId], onDelete: Cascade)
-  candidateAction CandidateAction @relation(fields: [candidateActionId], references: [candidateActionId], onDelete: Restrict)
+  monthlyPlan      MonthlyPlan     @relation(fields: [monthlyPlanId], references: [monthlyPlanId], onDelete: Cascade)
+  candidateAction  CandidateAction @relation(fields: [candidateActionId], references: [candidateActionId], onDelete: Restrict)
+  effectiveTrainer Employee?       @relation("EffectiveTrainer", fields: [effectiveTrainerEmployeeId], references: [employeeId], onDelete: Restrict)
 
+  @@unique([monthlyPlanId, candidateActionId])
   @@map("monthly_plan_item")
 }
 
 model SupervisorDecision {
-  decisionId         Int      @id @default(autoincrement()) @map("decision_id")
-  candidateActionId  Int      @unique @map("candidate_action_id")
-  decidedByUserId    Int?     @map("decided_by_user_id")
-  decision           String   @db.VarChar(20)
-  modifiedActionType String?  @map("modified_action_type") @db.VarChar(20)
-  justification      String?  @db.Text
-  decidedAt          DateTime @default(now()) @map("decided_at")
+  decisionId                Int      @id @default(autoincrement()) @map("decision_id")
+  // Append-only decision history: one row per supervisor action on a candidate (Phase 2).
+  candidateActionId         Int      @map("candidate_action_id")
+  decidedByUserId           Int?     @map("decided_by_user_id")
+  // approved | modified | rejected | returned_for_review
+  decision                  String   @db.VarChar(20)
+  modifiedActionType        String?  @map("modified_action_type") @db.VarChar(20)
+  justification             String?  @db.Text
+  decidedAt                 DateTime @default(now()) @map("decided_at")
+  modifiedTrainerEmployeeId Int?     @map("modified_trainer_employee_id")
+  // H1–H7 revalidation result at decision time (null for rejections).
+  revalidation              Json?
 
-  candidateAction  CandidateAction  @relation(fields: [candidateActionId], references: [candidateActionId], onDelete: Restrict)
-  decidedBy        AppUser?         @relation(fields: [decidedByUserId], references: [userId], onDelete: Restrict)
+  candidateAction  CandidateAction   @relation(fields: [candidateActionId], references: [candidateActionId], onDelete: Restrict)
+  decidedBy        AppUser?          @relation(fields: [decidedByUserId], references: [userId], onDelete: Restrict)
+  modifiedTrainer  Employee?         @relation("ModifiedTrainer", fields: [modifiedTrainerEmployeeId], references: [employeeId], onDelete: Restrict)
   executionRecords ExecutionRecord[]
 
+  @@index([candidateActionId, decidedAt])
   @@map("supervisor_decision")
 }
 
 model ExecutionRecord {
-  executionRecordId Int      @id @default(autoincrement()) @map("execution_record_id")
-  decisionId        Int      @map("decision_id")
-  executionStatus   String   @map("execution_status") @db.VarChar(20)
+  executionRecordId Int       @id @default(autoincrement()) @map("execution_record_id")
+  decisionId        Int       @map("decision_id")
+  executionStatus   String    @map("execution_status") @db.VarChar(20)
   completedAt       DateTime? @map("completed_at")
-  notes             String?  @db.Text
+  notes             String?   @db.Text
 
   supervisorDecision SupervisorDecision     @relation(fields: [decisionId], references: [decisionId], onDelete: Restrict)
   assessments        CompetencyAssessment[]

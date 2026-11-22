@@ -69,7 +69,7 @@ export function setSessionCookie(res: Response, userId: number, sessionVersion: 
 }
 
 /** "test-supervisor" -> "Test Supervisor" for accounts without a name. */
-function displayNameFrom(loginIdentifier: string): string {
+export function displayNameFrom(loginIdentifier: string): string {
   return loginIdentifier
     .split(/[-_.\s]+/)
     .filter(Boolean)

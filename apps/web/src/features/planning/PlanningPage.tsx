@@ -9,19 +9,20 @@ import { PeriodSelect } from "@/components/PeriodSelect";
 import { SyntheticDataNotice } from "@/components/SyntheticDataNotice";
 import { notifyError } from "@/components/crud/hooks";
 import { authMode } from "@/api/auth";
+import { useCan } from "@/auth/auth-context";
 import { useGeneratePlan, usePlan } from "@/api/queries";
 import { defaultPlanningPeriod, formatPeriod } from "@/lib/period";
 import { cn } from "@/lib/utils";
 import { ExcludedCard } from "./ExcludedCard";
 import { RecommendationsTable } from "./RecommendationsTable";
-import { PlanPreviewPage } from "./preview/PlanPreviewPage";
+import { PlanWorkflowPage } from "./PlanWorkflowPage";
 
 /**
- * API mode: read-only preview from the planning engine (no plan persistence or decisions yet).
- * Mock mode: the in-browser demo of the full generate → decide workflow.
+ * API mode: live engine preview plus the saved plan and Supervisor decisions (PostgreSQL).
+ * Mock mode: the in-browser demo of the generate → decide workflow.
  */
 export function PlanningPage() {
-  return authMode === "api" ? <PlanPreviewPage /> : <MockPlanningPage />;
+  return authMode === "api" ? <PlanWorkflowPage /> : <MockPlanningPage />;
 }
 
 /** FR-29, FR-31 to FR-38, FR-44: generate, review and decide the monthly plan (mock mode). */
@@ -29,6 +30,7 @@ function MockPlanningPage() {
   const [period, setPeriod] = useState(defaultPlanningPeriod);
   const plan = usePlan(period);
   const generate = useGeneratePlan(period);
+  const canGenerate = useCan()("planning.generate");
 
   const items = plan.data?.items ?? [];
   const hasDecisions = items.some((i) => i.status !== "pending");
@@ -42,7 +44,7 @@ function MockPlanningPage() {
   }
 
   const generateButton = (
-    <Button onClick={onGenerate} disabled={generate.isPending || hasDecisions} title={hasDecisions ? "Plans with decisions can't be regenerated" : undefined}>
+    <Button onClick={onGenerate} disabled={!canGenerate || generate.isPending || hasDecisions} title={!canGenerate ? "You don't have permission to generate plans" : hasDecisions ? "Plans with decisions can't be regenerated" : undefined}>
       {generate.isPending ? <LoaderCircle className="animate-spin" /> : plan.data ? <RefreshCw /> : <Sparkles />}
       {plan.data ? "Regenerate" : "Generate plan"}
     </Button>

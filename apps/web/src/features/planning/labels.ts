@@ -1,4 +1,4 @@
-import type { ActionType } from "@job-planner/shared";
+import type { ActionType, PlanScore } from "@job-planner/shared";
 import type { ItemStatus } from "@/api/mock/planning";
 
 export const actionLabel: Record<ActionType, string> = {
@@ -22,3 +22,6 @@ export const constraintLabel: Record<string, string> = {
   mentor_level: "Trainer availability",
   safety_certification: "Safety / certification",
 };
+
+export const scoringText = (score: Pick<PlanScore, "configId" | "normalizationMethod">) =>
+  `scoring v${score.configId} (${score.normalizationMethod === "min_max" ? "min–max" : "scale maximum"})`;

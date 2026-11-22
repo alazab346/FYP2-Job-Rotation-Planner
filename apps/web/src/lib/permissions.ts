@@ -13,6 +13,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleName, PermissionKey[]> = {
     "settings.view",
     "settings.manage",
     "dashboard.view",
+    "planning.view",
     "reports.view",
   ],
   Supervisor: [

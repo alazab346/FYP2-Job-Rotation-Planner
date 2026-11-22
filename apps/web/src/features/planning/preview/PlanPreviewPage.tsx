@@ -5,49 +5,32 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EngineErrorCard, EngineWarnings } from "@/components/EngineNotes";
-import { PageHeader } from "@/components/PageHeader";
-import { PeriodSelect } from "@/components/PeriodSelect";
-import { SyntheticDataNotice } from "@/components/SyntheticDataNotice";
 import { usePlanPreview } from "@/api/queries";
-import { defaultPlanningPeriod } from "@/lib/period";
 import { cn } from "@/lib/utils";
 import { PreviewDetailDialog } from "./PreviewDetailDialog";
 import { RecommendedTable, RejectedCard } from "./PreviewTables";
 
-/** FR-29 to FR-33 (read-only): the planning engine's recommendations for one month. Nothing is saved. */
-export function PlanPreviewPage() {
-  const [period, setPeriod] = useState(defaultPlanningPeriod);
+/** FR-29 to FR-33 (read-only): the planning engine's recommendations for one month, calculated live. Nothing is saved. */
+export function PreviewPanel({ period }: { period: string }) {
   const preview = usePlanPreview(period);
   const [detail, setDetail] = useState<CandidateResult | null>(null);
   const data = preview.data;
 
   return (
     <>
-      <PageHeader
-        kicker="SUPERVISOR · RECOMMENDATION PLANNING"
-        title="Monthly planning"
-        description="Ranked, constraint-checked training and job-rotation recommendations from the planning engine: skill gap → priority score → hard constraints H1–H7 → greedy selection."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <PeriodSelect value={period} onChange={setPeriod} />
-            <Button variant="outline" onClick={() => preview.refetch()} disabled={preview.isFetching}>
-              {preview.isFetching ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-              Recalculate
-            </Button>
-          </div>
-        }
-      />
-      <SyntheticDataNotice />
-
-      <div className="mb-6 flex items-start gap-3 rounded-lg border border-l-4 border-l-warning bg-card px-4 py-3 text-sm">
+      <div className="mb-6 flex flex-wrap items-start gap-3 rounded-lg border border-l-4 border-l-warning bg-card px-4 py-3 text-sm">
         <FlaskConical className="mt-0.5 size-5 shrink-0 text-warning" />
-        <p>
-          <span className="font-semibold">Preview only. </span>
+        <p className="min-w-0 flex-1">
+          <span className="font-semibold">Live preview, not saved. </span>
           <span className="text-muted-foreground">
-            Nothing is saved. Supervisor approval, modification and execution come in a later phase. Weights, thresholds and
-            constraint parameters are provisional placeholders pending HICOM validation.
+            Recalculated from the current data every time. Save it as a draft plan to review and decide on the actions. Weights,
+            thresholds and constraint parameters are provisional placeholders pending HICOM validation.
           </span>
         </p>
+        <Button variant="outline" size="sm" onClick={() => preview.refetch()} disabled={preview.isFetching}>
+          {preview.isFetching ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
+          Recalculate
+        </Button>
       </div>
 
       {preview.isPending ? (
@@ -92,12 +75,20 @@ export function PlanPreviewPage() {
   );
 }
 
-function Stat({ label, value, note, tone }: { label: string; value: number; note?: string; tone?: "success" | "warning" }) {
+export function Stat({ label, value, note, tone }: { label: string; value: number; note?: string; tone?: "success" | "warning" | "danger" | "info" }) {
   return (
     <Card size="sm">
       <CardContent>
         <p className="text-sm text-muted-foreground">{label}</p>
-        <p className={cn("font-heading text-2xl font-extrabold tabular-nums", tone === "success" && "text-success", tone === "warning" && "text-warning")}>
+        <p
+          className={cn(
+            "font-heading text-2xl font-extrabold tabular-nums",
+            tone === "success" && "text-success",
+            tone === "warning" && "text-warning",
+            tone === "danger" && "text-danger",
+            tone === "info" && "text-info",
+          )}
+        >
           {value}
         </p>
         {note && <p className="truncate text-xs text-muted-foreground">{note}</p>}

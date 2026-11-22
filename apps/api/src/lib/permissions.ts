@@ -21,7 +21,7 @@ export const PERMISSIONS = [
   { key: "competency.set_target", category: "Workforce development", description: "Set target competency levels", roles: ["Supervisor"] },
   { key: "competency.assess", category: "Workforce development", description: "Record competency assessments", roles: ["Supervisor"] },
   { key: "gaps.view", category: "Workforce development", description: "View skill gaps and backup risk", roles: ["Supervisor"] },
-  { key: "planning.view", category: "Workforce development", description: "View monthly training and job-rotation recommendations", roles: ["Supervisor"] },
+  { key: "planning.view", category: "Workforce development", description: "View monthly training and job-rotation recommendations", roles: ["Administrator", "Supervisor"] },
   { key: "planning.generate", category: "Workforce development", description: "Generate monthly recommendations", roles: ["Supervisor"] },
   { key: "planning.decide", category: "Workforce development", description: "Approve, modify or reject recommendations", roles: ["Supervisor"] },
   { key: "execution.manage", category: "Workforce development", description: "Record execution status and reassessments", roles: ["Supervisor"] },

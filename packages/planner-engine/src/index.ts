@@ -23,3 +23,4 @@ export {
 } from "./constraints/index.js";
 export { comparePriority } from "./candidates.js";
 export { runPlanningPreview } from "./engine.js";
+export { revalidateActions, type PlannedAction, type RevalidationResult } from "./revalidate.js";

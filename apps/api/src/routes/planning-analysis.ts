@@ -1,10 +1,10 @@
 // Read-only planning-engine endpoints (FR-23 to FR-25, FR-29 to FR-33). The API prepares the input and
 // calls packages/planner-engine; nothing is written to the database.
 import { Router } from "express";
-import { PlanningInputError, analyseCoverage, analyseSkillGaps, runPlanningPreview } from "@job-planner/planner-engine";
-import { HttpError } from "../lib/http-error.js";
+import { analyseCoverage, analyseSkillGaps, runPlanningPreview } from "@job-planner/planner-engine";
 import { periodParam } from "../lib/validation.js";
 import { requireAuth, requirePermission } from "../middleware/auth.js";
+import { assertConfigured, runEngine } from "../services/engine-errors.js";
 import { prepareAnalysis, preparePlanning } from "../services/planning-input.js";
 
 export const planningAnalysisRouter = Router();
@@ -12,20 +12,6 @@ planningAnalysisRouter.use(["/analysis", "/planning"], requireAuth);
 
 const gapsView = requirePermission("gaps.view");
 const planningView = requirePermission("planning.view");
-
-function assertConfigured(issues: string[]) {
-  if (issues.length) throw new HttpError(422, `Planning configuration needs attention: ${issues.join(" ")}`);
-}
-
-/** Engine validation failures become 422 with the engine's own explanation. */
-function runEngine<T>(run: () => T): T {
-  try {
-    return run();
-  } catch (error) {
-    if (error instanceof PlanningInputError) throw new HttpError(422, error.issues.join(" "));
-    throw error;
-  }
-}
 
 // GET /api/analysis/skill-gaps
 planningAnalysisRouter.get("/analysis/skill-gaps", gapsView, async (_req, res) => {
