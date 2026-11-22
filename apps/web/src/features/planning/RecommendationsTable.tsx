@@ -18,7 +18,7 @@ import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
 import { useClearDecision, useDecide } from "@/api/queries";
 import type { PlanItemView } from "@/api/mock/planning";
-import { useAuth } from "@/auth/auth-context";
+import { useAuth, useCan } from "@/auth/auth-context";
 import { employeeCode } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DecisionDialog, ItemDetailDialog } from "./ItemDialogs";
@@ -29,6 +29,7 @@ type Open = { kind: "detail" | "modify" | "reject"; item: PlanItemView } | null;
 /** FR-44: Monthly Training and Job-Rotation Recommendation View, with FR-35 decisions. */
 export function RecommendationsTable({ period, items }: { period: string; items: PlanItemView[] }) {
   const { user } = useAuth();
+  const canDecide = useCan()("planning.decide");
   const decide = useDecide(period);
   const clear = useClearDecision(period);
   const [open, setOpen] = useState<Open>(null);
@@ -170,6 +171,7 @@ export function RecommendationsTable({ period, items }: { period: string; items:
                         {busy(item) ? (
                           <LoaderCircle className="m-1.5 size-4 animate-spin text-muted-foreground" />
                         ) : (
+                          canDecide &&
                           item.status !== "approved" && (
                             <Button variant="ghost" size="icon-sm" aria-label={`Approve ${c.employeeName}, ${c.processName}`} title="Approve" onClick={() => approve(item)}>
                               <Check className="text-success" />
@@ -188,19 +190,19 @@ export function RecommendationsTable({ period, items }: { period: string; items:
                               Score &amp; checks
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onSelect={() => approve(item)} disabled={item.status === "approved"}>
+                            <DropdownMenuItem onSelect={() => approve(item)} disabled={!canDecide || item.status === "approved"}>
                               <Check />
                               Approve
                             </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => setOpen({ kind: "modify", item })}>
+                            <DropdownMenuItem onSelect={() => setOpen({ kind: "modify", item })} disabled={!canDecide}>
                               <Pencil />
                               Modify…
                             </DropdownMenuItem>
-                            <DropdownMenuItem variant="destructive" onSelect={() => setOpen({ kind: "reject", item })} disabled={item.status === "rejected"}>
+                            <DropdownMenuItem variant="destructive" onSelect={() => setOpen({ kind: "reject", item })} disabled={!canDecide || item.status === "rejected"}>
                               <X />
                               Reject…
                             </DropdownMenuItem>
-                            {item.status !== "pending" && (
+                            {canDecide && item.status !== "pending" && (
                               <>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onSelect={() => undo(item)}>
