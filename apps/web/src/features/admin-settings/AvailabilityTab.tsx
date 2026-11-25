@@ -9,7 +9,8 @@ import { notifyError } from "@/components/crud/hooks";
 import { EmptyRow, LoadingRows, RowNumberCell, RowNumberHead } from "@/components/crud/kit";
 import { useAvailability, useEmployees, useSaveAvailability } from "@/api/queries";
 import { employeeCode } from "@/lib/format";
-import { defaultPlanningPeriod, formatPeriod } from "@/lib/period";
+import { formatPeriod } from "@/lib/period";
+import { usePeriodParam } from "@/lib/period-param";
 import { AVAILABILITY_STATUSES, SHIFTS } from "./constraintMeta";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
@@ -18,7 +19,7 @@ type Entry = { shiftIdentifier: string; availabilityStatus: string };
 
 /** Availability and shift per employee per planning period (used by availability + shift checks). */
 export function AvailabilityTab() {
-  const [period, setPeriod] = useState(defaultPlanningPeriod);
+  const [period, setPeriod] = usePeriodParam();
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -26,7 +27,7 @@ export function AvailabilityTab() {
           Shift and availability of each active employee for the selected month. Employees who are not available
           receive no development action that month.
         </p>
-        <PeriodSelect value={period} onChange={setPeriod} />
+        <PeriodSelect value={period} onChange={setPeriod} markPlans={false} />
       </div>
       <AvailabilityTable key={period} period={period} />
     </>

@@ -62,9 +62,9 @@ type RuleRow = { constraintId: number; constraintType: string; parameterValue: s
 
 // ---------------------------------------------------------------- shared helpers
 
-const actorSelect = { select: { userId: true, fullName: true, loginIdentifier: true, employee: { select: { name: true } } } } as const;
-type ActorRow = { userId: number; fullName: string | null; loginIdentifier: string; employee: { name: string } | null } | null;
-const actor = (u: ActorRow): PlanActorRef | null =>
+export const actorSelect = { select: { userId: true, fullName: true, loginIdentifier: true, employee: { select: { name: true } } } } as const;
+export type ActorRow = { userId: number; fullName: string | null; loginIdentifier: string; employee: { name: string } | null } | null;
+export const actor = (u: ActorRow): PlanActorRef | null =>
   u ? { userId: u.userId, name: u.fullName ?? u.employee?.name ?? displayNameFrom(u.loginIdentifier) } : null;
 
 const personSelect = { select: { employeeId: true, name: true } } as const;

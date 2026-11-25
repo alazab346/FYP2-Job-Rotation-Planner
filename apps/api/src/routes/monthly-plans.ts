@@ -2,7 +2,7 @@
 // planning.generate. Decisions and finalisation: planning.decide. Business rules live in services/monthly-plans.ts.
 import { Router } from "express";
 import { z } from "zod";
-import { idParam } from "../lib/validation.js";
+import { idParam, periodField } from "../lib/validation.js";
 import { requireAuth, requirePermission } from "../middleware/auth.js";
 import {
   MIN_REASON_LENGTH,
@@ -22,7 +22,7 @@ const canView = requirePermission("planning.view");
 const canGenerate = requirePermission("planning.generate");
 const canDecide = requirePermission("planning.decide");
 
-const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use a planning period in YYYY-MM format.");
+const period = periodField;
 const version = z.number({ error: "Send the version you loaded." }).int().min(1);
 
 const listQuery = z.object({

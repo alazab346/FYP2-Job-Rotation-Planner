@@ -28,6 +28,7 @@ async function main() {
   // counted separately so the dataset checks stay exact.
   const devEmployeeLogin = (await prisma.appUser.count({ where: { loginIdentifier: "test-employee" } })) > 0 ? 1 : 0;
   if (devEmployeeLogin) console.log("  (dev seed detected: test-employee login is included in app_user)");
+  const SEEDED_ASSESSMENTS = 190;
   const counts: Record<string, { actual: number; expected: number }> = {
     role: { actual: await prisma.role.count(), expected: 3 },
     app_user: { actual: await prisma.appUser.count(), expected: 2 + devEmployeeLogin },
@@ -37,8 +38,9 @@ async function main() {
     workstation: { actual: await prisma.workstation.count(), expected: 10 },
     competency: { actual: await prisma.competency.count(), expected: 190 },
     competency_assessment: {
-      actual: await prisma.competencyAssessment.count(),
-      expected: 190,
+      // Seeded rows only (ids 1-190 from the seed CSV); assessments recorded later get higher ids (Phase 3).
+      actual: await prisma.competencyAssessment.count({ where: { assessmentId: { lte: SEEDED_ASSESSMENTS } } }),
+      expected: SEEDED_ASSESSMENTS,
     },
     employee_process_eligibility: {
       actual: await prisma.employeeProcessEligibility.count(),
@@ -101,21 +103,26 @@ async function main() {
 
   // 4. Baseline assessment references
   console.log("\n--- Baseline assessments ---");
+  // AGENTS.md rule 15: the newest assessment (by date, then id) decides the current level.
   const assessmentMismatch: Array<{ cnt: bigint }> = await prisma.$queryRaw`
-    SELECT COUNT(*) as cnt FROM competency_assessment ca
-    JOIN competency c ON ca.competency_id = c.competency_id
-    WHERE ca.assessed_level != c.current_level`;
+    SELECT COUNT(*) as cnt FROM competency c
+    JOIN LATERAL (
+      SELECT ca.assessed_level FROM competency_assessment ca
+      WHERE ca.competency_id = c.competency_id
+      ORDER BY ca.assessed_date DESC, ca.assessment_id DESC LIMIT 1
+    ) newest ON true
+    WHERE newest.assessed_level != c.current_level`;
   check(
-    "assessment.assessed_level = competency.current_level",
+    "competency.current_level = newest assessment level",
     assessmentMismatch[0].cnt === 0n,
     `${assessmentMismatch[0].cnt} mismatches`,
   );
 
   const allAssessedBy2: Array<{ cnt: bigint }> = await prisma.$queryRaw`
     SELECT COUNT(*) as cnt FROM competency_assessment
-    WHERE assessed_by_user_id != 2`;
+    WHERE assessed_by_user_id != 2 AND assessment_id <= ${SEEDED_ASSESSMENTS}`;
   check(
-    "all assessments by test supervisor (user 2)",
+    "all seeded assessments by test supervisor (user 2)",
     allAssessedBy2[0].cnt === 0n,
     `${allAssessedBy2[0].cnt} exceptions`,
   );
@@ -171,11 +178,15 @@ async function main() {
 
   // 7. Competency level invariant: 0 <= current <= target <= 4
   console.log("\n--- Competency level invariant ---");
+  // current <= target is a property of the seeded baseline; a later reassessment may exceed the target, so the
+  // ordering is checked only for competencies whose newest assessment is still a seeded one.
   const levelViolations: Array<{ cnt: bigint }> = await prisma.$queryRaw`
-    SELECT COUNT(*) as cnt FROM competency
-    WHERE current_level < 0 OR target_level > 4 OR current_level > target_level`;
+    SELECT COUNT(*) as cnt FROM competency c
+    WHERE c.current_level < 0 OR c.current_level > 4 OR c.target_level < 0 OR c.target_level > 4
+       OR (c.current_level > c.target_level AND NOT EXISTS (
+            SELECT 1 FROM competency_assessment ca WHERE ca.competency_id = c.competency_id AND ca.assessment_id > ${SEEDED_ASSESSMENTS}))`;
   check(
-    "0 <= current <= target <= 4",
+    "levels 0-4; current <= target where not reassessed",
     levelViolations[0].cnt === 0n,
     `${levelViolations[0].cnt} violations`,
   );
@@ -192,21 +203,48 @@ async function main() {
   console.log("\n--- Assessment consistency ---");
   const wrongDate: Array<{ cnt: bigint }> = await prisma.$queryRaw`
     SELECT COUNT(*) as cnt FROM competency_assessment
-    WHERE assessed_date != '2026-12-31'::date`;
+    WHERE assessed_date != '2026-12-31'::date AND assessment_id <= ${SEEDED_ASSESSMENTS}`;
   check(
-    "all assessments dated 2026-12-31 (baseline)",
+    "all seeded assessments dated 2026-12-31 (baseline)",
     wrongDate[0].cnt === 0n,
     `${wrongDate[0].cnt} exceptions`,
   );
 
   const nullExecRecords: Array<{ cnt: bigint }> = await prisma.$queryRaw`
     SELECT COUNT(*) as cnt FROM competency_assessment
-    WHERE execution_record_id IS NOT NULL`;
+    WHERE execution_record_id IS NOT NULL AND assessment_id <= ${SEEDED_ASSESSMENTS}`;
   check(
     "all baseline assessments have executionRecordId=NULL",
     nullExecRecords[0].cnt === 0n,
     `${nullExecRecords[0].cnt} non-null`,
   );
+
+  // Phase 3 (X-01, X-07): execution records and linked reassessments are consistent with their plan items.
+  console.log("\n--- Execution and reassessment ---");
+  const phase3 = await prisma.$queryRaw<{ present: boolean }[]>`SELECT to_regclass('public.execution_event') IS NOT NULL AS present`;
+  if (!phase3[0].present) {
+    console.log("  [SKIP] execution checks: migration 0011 is not applied to this database yet");
+  } else {
+  const badExecutions: Array<{ cnt: bigint }> = await prisma.$queryRaw`
+    SELECT COUNT(*) as cnt FROM execution_record er
+    JOIN monthly_plan_item i ON i.plan_item_id = er.monthly_plan_item_id
+    JOIN monthly_plan p ON p.monthly_plan_id = i.monthly_plan_id
+    WHERE p.status <> 'finalized' OR i.status NOT IN ('approved', 'modified')
+       OR er.execution_status NOT IN ('scheduled', 'in_progress', 'completed', 'not_completed')`;
+  check("execution records belong to accepted items of finalised plans", badExecutions[0].cnt === 0n, `${badExecutions[0].cnt} exceptions`);
+  const badLinks: Array<{ cnt: bigint }> = await prisma.$queryRaw`
+    SELECT COUNT(*) as cnt FROM competency_assessment ca
+    JOIN execution_record er ON er.execution_record_id = ca.execution_record_id
+    JOIN monthly_plan_item i ON i.plan_item_id = er.monthly_plan_item_id
+    JOIN candidate_action a ON a.candidate_action_id = i.candidate_action_id
+    JOIN competency c ON c.competency_id = ca.competency_id
+    WHERE er.execution_status <> 'completed' OR c.employee_id <> a.employee_id OR c.process_id <> a.process_id`;
+  check("reassessments link to completed executions of the same employee and process", badLinks[0].cnt === 0n, `${badLinks[0].cnt} exceptions`);
+  const noCreatedEvent: Array<{ cnt: bigint }> = await prisma.$queryRaw`
+    SELECT COUNT(*) as cnt FROM execution_record er
+    WHERE NOT EXISTS (SELECT 1 FROM execution_event ev WHERE ev.execution_record_id = er.execution_record_id AND ev.event_type = 'created')`;
+  check("every execution record has its creation event", noCreatedEvent[0].cnt === 0n, `${noCreatedEvent[0].cnt} missing`);
+  }
 
   // 9. Eligibility status values in allowed set
   console.log("\n--- Eligibility/availability vocabulary ---");
@@ -363,49 +401,67 @@ async function main() {
     }
   }
 
-  const covBase: number[] = [];
   const expectedCovBase = [3, 2, 3, 3, 5, 2, 1, 5, 5, 4];
   const expectedMin = [2, 3, 3, 3, 4, 3, 3, 3, 4, 2];
 
-  for (const proc of processes) {
-    let count = 0;
-    for (const comp of competencies) {
-      if (comp.processId !== proc.processId) continue;
-      if (comp.currentLevel < THETA) continue;
-      const key = `${comp.employeeId}-${comp.processId}`;
-      if (restrictions.has(key)) continue;
-      if (certProcesses.has(proc.processId)) {
-        const cert = certifications.get(key) ?? "not_certified";
-        if (cert !== "certified") continue;
+  /** Qualified operators per process for a given level of each competency (same rules as the planning engine). */
+  const coverageFor = (levelOf: (competencyId: number, current: number) => number): number[] =>
+    processes.map((proc) => {
+      let count = 0;
+      for (const comp of competencies) {
+        if (comp.processId !== proc.processId) continue;
+        if (levelOf(comp.competencyId, comp.currentLevel) < THETA) continue;
+        const key = `${comp.employeeId}-${comp.processId}`;
+        if (restrictions.has(key)) continue;
+        if (certProcesses.has(proc.processId)) {
+          const cert = certifications.get(key) ?? "not_certified";
+          if (cert !== "certified") continue;
+        }
+        count++;
       }
-      count++;
-    }
-    covBase.push(count);
-  }
+      return count;
+    });
+  const sameAs = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-  const covMatch =
-    covBase.length === expectedCovBase.length &&
-    covBase.every((v, i) => v === expectedCovBase[i]);
-  check(
-    "CovBase P01-P10",
-    covMatch,
-    `[${covBase.join(", ")}] (expected [${expectedCovBase.join(", ")}])`,
-  );
+  // The official seed baseline is the set of seeded assessments (all dated 2026-12-31). It is checked strictly, whether
+  // or not authorised reassessments were recorded later, so the baseline cannot be weakened by a database that evolved.
+  const baselineRows: Array<{ competency_id: number; assessed_level: number }> = await prisma.$queryRaw`
+    SELECT competency_id, assessed_level FROM competency_assessment WHERE assessment_id <= ${SEEDED_ASSESSMENTS}`;
+  const baselineLevel = new Map(baselineRows.map((r) => [r.competency_id, r.assessed_level]));
+  const covBaseline = coverageFor((id) => baselineLevel.get(id) ?? 0);
+  check("CovBase P01-P10 (seed baseline assessments)", sameAs(covBaseline, expectedCovBase), `[${covBaseline.join(", ")}] (expected [${expectedCovBase.join(", ")}])`);
 
-  // 8. Coverage distribution: 3 below / 2 at / 5 above
-  let below = 0,
-    at = 0,
-    above = 0;
-  for (let i = 0; i < processes.length; i++) {
-    if (covBase[i] < expectedMin[i]) below++;
-    else if (covBase[i] === expectedMin[i]) at++;
-    else above++;
+  const distribution = (cov: number[]) => ({
+    below: cov.filter((v, i) => v < expectedMin[i]).length,
+    at: cov.filter((v, i) => v === expectedMin[i]).length,
+    above: cov.filter((v, i) => v > expectedMin[i]).length,
+  });
+  const d = distribution(covBaseline);
+  check("coverage distribution 3/2/5 (seed baseline)", d.below === 3 && d.at === 2 && d.above === 5, `below=${d.below} at=${d.at} above=${d.above}`);
+
+  // Current levels must always be the newest recorded assessment (assessment history is the only way a level changes).
+  const newest: Array<{ competency_id: number; assessed_level: number }> = await prisma.$queryRaw`
+    SELECT DISTINCT ON (competency_id) competency_id, assessed_level FROM competency_assessment
+    ORDER BY competency_id, assessed_date DESC, assessment_id DESC`;
+  const newestLevel = new Map(newest.map((r) => [r.competency_id, r.assessed_level]));
+  const staleLevels = competencies.filter((c) => (newestLevel.get(c.competencyId) ?? c.currentLevel) !== c.currentLevel).length;
+  check("every current level equals its newest assessment", staleLevels === 0, `${staleLevels} mismatches`);
+
+  const later: Array<{ cnt: bigint }> = await prisma.$queryRaw`SELECT COUNT(*) as cnt FROM competency_assessment WHERE assessment_id > ${SEEDED_ASSESSMENTS}`;
+  const laterCount = Number(later[0].cnt);
+  const covCurrent = coverageFor((_id, current) => current);
+  if (laterCount === 0) {
+    check("current coverage equals the seed baseline (no later assessments)", sameAs(covCurrent, expectedCovBase), `[${covCurrent.join(", ")}]`);
+  } else {
+    // An evolved database: coverage may differ from the baseline only for processes that have later assessments.
+    const touched: Array<{ process_id: number }> = await prisma.$queryRaw`
+      SELECT DISTINCT c.process_id FROM competency_assessment ca JOIN competency c ON c.competency_id = ca.competency_id
+      WHERE ca.assessment_id > ${SEEDED_ASSESSMENTS}`;
+    const touchedProcesses = new Set(touched.map((t) => t.process_id));
+    const unexplained = processes.filter((p, i) => covCurrent[i] !== covBaseline[i] && !touchedProcesses.has(p.processId));
+    console.log(`  [INFO] ${laterCount} assessment(s) recorded after the seed baseline; current coverage [${covCurrent.join(", ")}]`);
+    check("current coverage differs from the baseline only where later assessments exist", unexplained.length === 0, `${unexplained.length} unexplained process(es)`);
   }
-  check(
-    "coverage distribution 3/2/5",
-    below === 3 && at === 2 && above === 5,
-    `below=${below} at=${at} above=${above}`,
-  );
 
   // Summary
   console.log(`\n${"=".repeat(50)}`);

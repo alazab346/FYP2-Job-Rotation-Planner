@@ -24,11 +24,14 @@ export function SkillHeatmap({
   competencies,
   mode,
   onCellClick,
+  historical = false,
 }: {
   employees: Employee[];
   processes: Process[];
   competencies: Competency[];
   mode: HeatmapMode;
+  /** A past-date view: levels only. Targets are today's values, so they are not shown next to a historical level. */
+  historical?: boolean;
   onCellClick?: (employee: Employee, process: Process, competency: Competency | undefined) => void;
 }) {
   const find = (employeeId: number, processId: number) =>
@@ -106,6 +109,7 @@ export function SkillHeatmap({
                       <HeatCell
                         competency={c}
                         mode={mode}
+                        historical={historical}
                         label={`${e.name}, ${p.name}`}
                         onClick={onCellClick ? () => onCellClick(e, p, c) : undefined}
                       />
@@ -141,9 +145,11 @@ function HeatCell({
   mode,
   label,
   onClick,
+  historical = false,
 }: {
   competency: Competency | undefined;
   mode: HeatmapMode;
+  historical?: boolean;
   label: string;
   onClick?: () => void;
 }) {
@@ -153,7 +159,7 @@ function HeatCell({
   let note: ReactNode = null;
   if (c && mode === "current") {
     main = c.currentLevel;
-    if (gap > 0) note = `→ ${c.targetLevel}`;
+    if (gap > 0 && !historical) note = `→ ${c.targetLevel}`;
   } else if (c && mode === "target") {
     main = c.targetLevel;
     if (gap > 0) note = `now ${c.currentLevel}`;
@@ -170,7 +176,9 @@ function HeatCell({
     c && mode === "gap" && gapCellClass(gap),
     onClick && "cursor-pointer hover:ring-2 hover:ring-ring/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
   );
-  const ariaLabel = c
+  const ariaLabel = c && historical
+    ? `${label}: level ${c.currentLevel}`
+    : c
     ? `${label}: current ${c.currentLevel}, target ${c.targetLevel}, gap ${gap}`
     : `${label}: not recorded`;
   const content = (
@@ -194,7 +202,11 @@ function HeatCell({
         )}
       </TooltipTrigger>
       <TooltipContent>
-        {c ? (
+        {c && historical ? (
+          <span>
+            Level {c.currentLevel} ({levelLabel(c.currentLevel)})
+          </span>
+        ) : c ? (
           <span>
             Current {c.currentLevel} ({levelLabel(c.currentLevel)}) · Target {c.targetLevel} · Gap {gap}
           </span>
@@ -206,7 +218,7 @@ function HeatCell({
   );
 }
 
-export function HeatmapLegend({ mode }: { mode: HeatmapMode }) {
+export function HeatmapLegend({ mode, historical = false }: { mode: HeatmapMode; historical?: boolean }) {
   if (mode === "gap") {
     return (
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
@@ -227,7 +239,7 @@ export function HeatmapLegend({ mode }: { mode: HeatmapMode }) {
           {l.short}
         </span>
       ))}
-      <span>· small text = {mode === "current" ? "target" : "current level"} when below target</span>
+      {!historical && <span>· small text = {mode === "current" ? "target" : "current level"} when below target</span>}
     </div>
   );
 }

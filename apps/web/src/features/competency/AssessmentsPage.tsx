@@ -1,3 +1,6 @@
+import { DateRangeFilter } from "@/components/DateRangeFilter";
+import { inRange } from "@/lib/date-range";
+import { useRangeParams } from "@/lib/period-param";
 import { useMemo, useState } from "react";
 import { ArrowRight, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +29,7 @@ export function AssessmentsPage() {
   const assessments = useAssessments();
   const [employeeFilter, setEmployeeFilter] = useState(ALL);
   const [processFilter, setProcessFilter] = useState(ALL);
+  const [dateRange, setDateRange] = useRangeParams("day");
   const [dialogVersion, setDialogVersion] = useState<number | null>(null);
 
   const activeEmployees = (employees.data ?? []).filter((e) => e.isActive).sort((a, b) => a.name.localeCompare(b.name));
@@ -56,7 +60,8 @@ export function AssessmentsPage() {
   const visible = rows.filter(
     (r) =>
       (employeeFilter === ALL || String(r.employee?.employeeId) === employeeFilter) &&
-      (processFilter === ALL || String(r.process?.processId) === processFilter),
+      (processFilter === ALL || String(r.process?.processId) === processFilter) &&
+      (dateRange === null || inRange(r.assessment.assessedDate, dateRange, "day")),
   );
   const sorting = useSort(visible, {
     date: (r) => r.assessment.assessedDate,
@@ -93,7 +98,8 @@ export function AssessmentsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="mb-4 flex flex-wrap gap-3">
+          <div className="mb-4 flex flex-wrap items-start gap-3">
+            <DateRangeFilter granularity="day" value={dateRange} onChange={setDateRange} allLabel="All dates" label="Assessment dates" />
             <Select value={employeeFilter} onValueChange={setEmployeeFilter}>
               <SelectTrigger className="w-56" aria-label="Filter by employee">
                 <SelectValue />

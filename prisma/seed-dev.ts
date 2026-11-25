@@ -64,6 +64,8 @@ async function seedScoringConfiguration() {
 }
 
 async function main() {
+  // The seed creates synthetic test accounts (test-administrator, test-supervisor, test-employee). Never create them in production.
+  if (process.env.NODE_ENV === "production") throw new Error("The synthetic seed must not be run with NODE_ENV=production.");
   console.log("Adding development extras...\n");
   await seedEmployeeLogin();
   await seedScoringConfiguration();

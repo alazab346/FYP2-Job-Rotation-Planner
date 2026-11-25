@@ -14,8 +14,10 @@ import { Router, type Request } from "express";
 import { z } from "zod";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
-import { fromIsoDate, toIsoDate, todayIso } from "../lib/dates.js";
+import { fromIsoDate, toIsoDate } from "../lib/dates.js";
 import { hasPermission, requireAuth, requirePermission } from "../middleware/auth.js";
+import { assertAssessmentDate, recordAssessment } from "../services/assessments.js";
+import { competencySnapshot } from "../services/competency-snapshot.js";
 
 export const competencyRouter = Router();
 
@@ -73,6 +75,19 @@ competencyRouter.get("/competencies", requireAuth, async (req, res) => {
     orderBy: [{ employeeId: "asc" }, { processId: "asc" }],
   });
   res.json(rows);
+});
+
+const snapshotQuery = competencyQuery.extend({ asOf: z.string() });
+
+/**
+ * GET /api/competencies/snapshot?asOf=YYYY-MM-DD[&departmentId=&processId=&employeeId=]
+ * Historical levels from the assessment history (read-only). Same scoping as the matrix: competency.view sees
+ * everyone; self.view only the signed-in employee, whatever employee id is requested.
+ */
+competencyRouter.get("/competencies/snapshot", requireAuth, async (req, res) => {
+  const q = snapshotQuery.parse(req.query);
+  const employeeId = scopedEmployeeId(req, q.employeeId);
+  res.json(await competencySnapshot(q.asOf, { employeeId, processId: q.processId, departmentId: q.departmentId }));
 });
 
 /** PUT /api/competencies/:employeeId/:processId/target (competency.set_target), FR-19 */
@@ -142,49 +157,19 @@ const assessmentInput = z.object({
   assessedLevel: level,
   assessedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date."),
   executionRecordId: z.number().int().positive().nullable().optional(),
+  remarks: z.string().trim().max(1000, "Use 1000 characters or fewer.").optional(),
 });
 
 /** POST /api/assessments (competency.assess): records the assessment and updates the current level together. */
 competencyRouter.post("/assessments", requireAuth, requirePermission("competency.assess"), async (req, res) => {
   const input = assessmentInput.parse(req.body);
-  if (Number.isNaN(fromIsoDate(input.assessedDate).getTime())) throw new HttpError(400, "Enter a valid date.");
-  if (input.assessedDate > todayIso()) throw new HttpError(400, "The assessment date cannot be in the future.");
+  assertAssessmentDate(input.assessedDate);
+  // Linking to an execution (a reassessment) also needs the execution permission (X-07).
+  if (input.executionRecordId && !hasPermission(req.user, "execution.manage"))
+    throw new HttpError(403, "You do not have permission to reassess an executed action.");
   await activeEmployeeAndProcess(input.employeeId, input.processId);
-  if (input.executionRecordId) {
-    const exists = await prisma.executionRecord.findUnique({ where: { executionRecordId: input.executionRecordId } });
-    if (!exists) throw new HttpError(400, "Execution record not found.");
-  }
 
-  const created = await prisma.$transaction(async (tx) => {
-    const competency = await tx.competency.upsert({
-      where: { employeeId_processId: { employeeId: input.employeeId, processId: input.processId } },
-      update: {},
-      create: { employeeId: input.employeeId, processId: input.processId, currentLevel: 0, targetLevel: 0 },
-    });
-    // Lock this competency row until the transaction ends.
-    await tx.$queryRaw`SELECT competency_id FROM competency WHERE competency_id = ${competency.competencyId} FOR UPDATE`;
-
-    const assessment = await tx.competencyAssessment.create({
-      data: {
-        competencyId: competency.competencyId,
-        assessedByUserId: req.user!.userId,
-        executionRecordId: input.executionRecordId ?? null,
-        assessedLevel: input.assessedLevel,
-        assessedDate: fromIsoDate(input.assessedDate),
-      },
-    });
-    // The newest assessment decides the current level; a back-dated entry only adds history.
-    const latest = await tx.competencyAssessment.findFirst({
-      where: { competencyId: competency.competencyId },
-      orderBy: [{ assessedDate: "desc" }, { assessmentId: "desc" }],
-      select: { assessedLevel: true },
-    });
-    await tx.competency.update({
-      where: { competencyId: competency.competencyId },
-      data: { currentLevel: latest!.assessedLevel },
-    });
-    return assessment;
-  });
+  const created = await prisma.$transaction((tx) => recordAssessment(tx, input, req.user!.userId));
 
   res.status(201).json({
     assessmentId: created.assessmentId,
@@ -192,7 +177,7 @@ competencyRouter.post("/assessments", requireAuth, requirePermission("competency
     assessedByUserId: created.assessedByUserId,
     executionRecordId: created.executionRecordId,
     assessedLevel: created.assessedLevel,
-    assessedDate: toIsoDate(created.assessedDate),
+    assessedDate: created.assessedDate,
   });
 });
 

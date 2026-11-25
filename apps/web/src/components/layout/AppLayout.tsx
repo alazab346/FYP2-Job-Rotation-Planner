@@ -2,6 +2,7 @@ import { Outlet, useLocation } from "react-router";
 import { PageFade } from "@/components/motion/Motion";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { AppSidebar } from "./AppSidebar";
+import { BusinessDateGate } from "./BusinessDateGate";
 import { Topbar } from "./Topbar";
 
 export function AppLayout() {
@@ -17,7 +18,9 @@ export function AppLayout() {
         <Topbar />
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           <PageFade key={pathname}>
-            <Outlet />
+            <BusinessDateGate>
+              <Outlet />
+            </BusinessDateGate>
           </PageFade>
         </main>
         <footer className="flex flex-wrap justify-between gap-2 border-t px-4 py-4 text-xs text-muted-foreground sm:px-8">

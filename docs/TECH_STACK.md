@@ -134,6 +134,7 @@ JWT_SECRET=<long-random-secret>
 PORT=4000
 VITE_API_URL=http://localhost:4000/api
 SEED_PASSWORD=<dev-seed-password>      # hashed by prisma/seed.ts for the test accounts
+# APP_REFERENCE_DATE=2027-02-15       # optional, local demonstrations only; refused in production (decisions X-15)
 ```
 
 ## 12. Current implementation status (2026-11-09)

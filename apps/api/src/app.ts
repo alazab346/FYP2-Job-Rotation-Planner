@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import { config } from "./config.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
+import { sameOriginWrites } from "./middleware/same-origin.js";
 import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
 import { masterDataRouter } from "./routes/master-data.js";
@@ -17,6 +18,9 @@ import { availabilityRouter } from "./routes/availability.js";
 import { eligibilityRouter } from "./routes/eligibility.js";
 import { planningAnalysisRouter } from "./routes/planning-analysis.js";
 import { monthlyPlansRouter } from "./routes/monthly-plans.js";
+import { executionRouter } from "./routes/execution.js";
+import { analyticsRouter } from "./routes/analytics.js";
+import { selfServiceRouter } from "./routes/self-service.js";
 import { passwordResetRouter } from "./routes/password-reset.js";
 
 export function createApp() {
@@ -27,6 +31,7 @@ export function createApp() {
   app.use(cors({ origin: config.webOrigin, credentials: true, exposedHeaders: ["X-Total-Count"] }));
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
+  app.use(sameOriginWrites);
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -55,6 +60,9 @@ export function createApp() {
   app.use("/api", eligibilityRouter);
   app.use("/api", planningAnalysisRouter);
   app.use("/api", monthlyPlansRouter);
+  app.use("/api", executionRouter);
+  app.use("/api", analyticsRouter);
+  app.use("/api", selfServiceRouter);
   app.use("/api", passwordResetRouter);
 
   app.use(notFound);

@@ -14,7 +14,10 @@ import { FormField } from "@/components/FormField";
 import { PageHeader } from "@/components/PageHeader";
 import { notifyError } from "@/components/crud/hooks";
 import { useCreateScoringConfiguration, useScoringConfigurations } from "@/api/queries";
+import { DateRangeFilter } from "@/components/DateRangeFilter";
+import { inRange } from "@/lib/date-range";
 import { todayIso } from "@/lib/period";
+import { useRangeParams } from "@/lib/period-param";
 import { cn } from "@/lib/utils";
 import { RowNumberCell, RowNumberHead } from "@/components/crud/kit";
 import { SortableHead } from "@/components/crud/SortableHead";
@@ -208,7 +211,9 @@ function ScoringForm({ current }: { current: ScoringConfiguration | undefined })
 
 function HistoryCard({ configs }: { configs: ScoringConfiguration[] }) {
   const current = currentConfig(configs);
-  const sorting = useSort(configs, {
+  const [range, setRange] = useRangeParams("day");
+  const shown = range === null ? configs : configs.filter((c) => inRange(c.effectiveDate, range, "day"));
+  const sorting = useSort(shown, {
     version: (c) => c.configId,
     effective: (c) => c.effectiveDate,
     method: (c) => methods.find((m) => m.value === c.normalizationMethod)?.label,
@@ -220,6 +225,9 @@ function HistoryCard({ configs }: { configs: ScoringConfiguration[] }) {
         <CardDescription>Candidate actions record which version scored them (NFR-2 traceability).</CardDescription>
       </CardHeader>
       <CardContent>
+        <div className="mb-4">
+          <DateRangeFilter granularity="day" value={range} onChange={setRange} allLabel="All versions" label="Effective dates" />
+        </div>
         <Table className="min-w-[420px] table-fixed">
           <TableHeader>
             <TableRow>
@@ -237,6 +245,13 @@ function HistoryCard({ configs }: { configs: ScoringConfiguration[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {sorting.sorted.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                  No scoring version took effect in this period ({configs.length} version{configs.length === 1 ? "" : "s"} in total).
+                </TableCell>
+              </TableRow>
+            )}
             {sorting.sorted.map((c, index) => (
               <TableRow key={c.configId}>
                 <RowNumberCell index={index} />

@@ -11,7 +11,7 @@ import { FormField } from "@/components/FormField";
 import { PageHeader } from "@/components/PageHeader";
 import { notifyError } from "@/components/crud/hooks";
 import { useMyProfile, useUpdateMyProfile } from "@/api/queries";
-import type { MyProfile } from "@/api/mock/server";
+import type { MyProfileView as MyProfile } from "@job-planner/shared";
 import { useAuth } from "@/auth/auth-context";
 import { employeeCode } from "@/lib/format";
 import { NotLinked } from "./shared";

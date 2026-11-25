@@ -12,6 +12,8 @@ import { RowNumberCell, RowNumberHead } from "@/components/crud/kit";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
 import { Reveal } from "@/components/motion/Motion";
+import { authMode } from "@/api/auth";
+import { LiveDashboard } from "./LiveDashboard";
 
 // Synthetic illustrative data only. Moves to the mock API when the
 // Gap & Coverage module (FR-23 to FR-25) is built.
@@ -42,7 +44,12 @@ const principles = [
   { icon: ShieldCheck, tone: "bg-success-soft text-success", title: "Supervisor oversight", detail: "Approve, modify or reject recommendations" },
 ];
 
+/** API mode: live figures from PostgreSQL and the planning engine. Mock mode: the illustrative overview. */
 export function DashboardPage() {
+  return authMode === "api" ? <LiveDashboard /> : <IllustrativeDashboard />;
+}
+
+function IllustrativeDashboard() {
   const atRisk = coverage.filter((c) => c.coverage < 70).length;
   const sorting = useSort(employees, {
     name: (e) => e.name,

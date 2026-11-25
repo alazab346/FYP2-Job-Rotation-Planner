@@ -218,14 +218,16 @@ usersRouter.post("/auth/register", rateLimit({ max: 10, windowMs: 15 * 60_000 })
  * keep its author (NFR-4), so it can only be deactivated.
  */
 async function deletionImpact(id: number) {
-  const [assessments, decisions, plans, employee] = await Promise.all([
+  const [assessments, decisions, plans, executionEvents, employee] = await Promise.all([
     prisma.competencyAssessment.count({ where: { assessedByUserId: id } }),
     prisma.supervisorDecision.count({ where: { decidedByUserId: id } }),
     prisma.monthlyPlan.count({ where: { OR: [{ generatedByUserId: id }, { finalizedByUserId: id }] } }),
+    prisma.executionEvent.count({ where: { recordedByUserId: id } }),
     prisma.employee.findUnique({ where: { userId: id }, select: { employeeId: true, name: true } }),
   ]);
-  // Saved plans the account generated or finalised count as plan decisions: they must keep their author too.
-  const planDecisions = decisions + plans;
+  // Saved plans the account generated or finalised, and execution changes it recorded, count as plan decisions:
+  // they must keep their author too. (Every execution record write also writes an execution event.)
+  const planDecisions = decisions + plans + executionEvents;
   return { assessments, decisions: planDecisions, linkedEmployee: employee, canDelete: assessments === 0 && planDecisions === 0 };
 }
 

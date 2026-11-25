@@ -1,3 +1,6 @@
+import { DateRangeFilter } from "@/components/DateRangeFilter";
+import { inRange } from "@/lib/date-range";
+import { useRangeParams } from "@/lib/period-param";
 import { useMemo } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowRight } from "lucide-react";
@@ -45,7 +48,11 @@ export function MyProgressPage() {
   const assessments = useMyAssessments(employeeId);
   const competencies = useMyCompetencies(employeeId);
 
-  const history = useMemo(() => [...(assessments.data ?? [])].reverse(), [assessments.data]);
+  const [dateRange, setDateRange] = useRangeParams("day");
+  const history = useMemo(
+    () => [...(assessments.data ?? [])].reverse().filter((a) => dateRange === null || inRange(a.assessedDate, dateRange, "day")),
+    [assessments.data, dateRange],
+  );
   const sorting = useSort(history, {
     date: (a) => a.assessedDate,
     process: (a) => a.processName,
@@ -137,9 +144,12 @@ export function MyProgressPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-bold">Assessment history</CardTitle>
-          <CardDescription>Newest first. “After action” = reassessment following a development action.</CardDescription>
+          <CardDescription>Newest first. “After action” = reassessment following a development action. Only your own assessments are listed.</CardDescription>
         </CardHeader>
         <CardContent>
+          <div className="mb-4">
+            <DateRangeFilter granularity="day" value={dateRange} onChange={setDateRange} allLabel="All dates" label="Assessment dates" />
+          </div>
           <Table className="min-w-[620px] table-fixed">
             <TableHeader>
               <TableRow>

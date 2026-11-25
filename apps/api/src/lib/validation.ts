@@ -17,10 +17,30 @@ export const statusSchema = z.object({ isActive: z.boolean() });
 
 const PERIOD_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+/** Planning periods are accepted from January 2000 to December 2100 (the web app's month picker uses the same bounds). */
+export const MIN_PERIOD = "2000-01";
+export const MAX_PERIOD = "2100-12";
+
+/** True for a real "YYYY-MM" month inside the supported bounds. */
+export const isPlanningPeriod = (value: unknown): value is string =>
+  typeof value === "string" && PERIOD_RE.test(value) && value >= MIN_PERIOD && value <= MAX_PERIOD;
+
+/** True for a real calendar date in "YYYY-MM-DD" form (rejects 2027-02-30 and 2027-2-5). */
+export const isCalendarDate = (value: unknown): value is string => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+};
+
+/** Zod field: a planning period "YYYY-MM" within the supported bounds. */
+export const periodField = z.string().refine(isPlanningPeriod, `Use a planning period in YYYY-MM format (${MIN_PERIOD} to ${MAX_PERIOD}).`);
+
+/** Zod field: a real calendar date "YYYY-MM-DD". */
+export const calendarDateField = z.string().refine(isCalendarDate, "Use a real date in YYYY-MM-DD format.");
+
 /** Validates a YYYY-MM planning period route parameter. */
 export function periodParam(value: unknown): string {
-  if (typeof value !== "string" || !PERIOD_RE.test(value))
-    throw new HttpError(400, "Invalid planning period. Use YYYY-MM format.");
+  if (!isPlanningPeriod(value)) throw new HttpError(400, `Invalid planning period. Use YYYY-MM format (${MIN_PERIOD} to ${MAX_PERIOD}).`);
   return value;
 }
 

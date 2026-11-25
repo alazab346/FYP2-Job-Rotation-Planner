@@ -5,10 +5,18 @@ import { authMode } from "./auth";
 import { apiRequest } from "./http";
 import * as mock from "./mock/server";
 import type { AssessmentInput, AssessmentView, MyAssessment, MyCompetency } from "./mock/server";
+import { snapshotFromAssessments, type CompetencySnapshotView } from "@/lib/competency-snapshot";
 
 const real = authMode === "api";
 
 export const getCompetencies = () => (real ? apiRequest<Competency[]>("/competencies") : mock.getCompetencies());
+
+/** Historical levels on a date, from the assessment history (read-only). Own records only for an employee. */
+export async function getCompetencySnapshot(asOf: string): Promise<CompetencySnapshotView> {
+  if (real) return apiRequest<CompetencySnapshotView>(`/competencies/snapshot?asOf=${asOf}`);
+  const [competencies, assessments] = await Promise.all([mock.getCompetencies(), mock.getAssessments()]);
+  return snapshotFromAssessments(competencies, assessments, asOf);
+}
 
 export const setTargetLevel = (employeeId: number, processId: number, targetLevel: number) =>
   real

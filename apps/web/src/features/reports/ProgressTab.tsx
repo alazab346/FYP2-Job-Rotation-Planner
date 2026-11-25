@@ -18,13 +18,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { useProgress } from "@/api/queries";
-import type { ProgressMonth } from "@/api/mock/planning";
+import { useRangeParams } from "@/lib/period-param";
+import type { ProgressPoint as ProgressMonth } from "@job-planner/shared";
 import { cn } from "@/lib/utils";
 import { AnimatedValue, Reveal } from "@/components/motion/Motion";
 
 // Validated categorical order (dataviz palette: blue, orange, aqua, yellow; adjacent-pair CVD ΔE ≥ 9).
 // Aqua and yellow are < 3:1 on white, so every line is direct-labelled and a table view exists.
+/** The API reporting window (apps/api/src/services/analytics.ts MAX_PROGRESS_MONTHS). */
+const MAX_PROGRESS_MONTHS = 24;
 const SERIES = ["#0284c7", "#059669", "#d97706", "#1e293b"];
 const SINGLE = "#0284c7";
 const AXIS = { fontSize: 12, fill: "var(--muted-foreground)" };
@@ -38,14 +42,38 @@ const longMonth = (period: string) => {
   return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 };
 
-/** FR-45: Progress Dashboard: competency and development progress over time. */
+/** FR-45: Progress Dashboard: competency and development progress over time, for a chosen range of months. */
 export function ProgressTab() {
-  const progress = useProgress();
+  const [range, setRange] = useRangeParams("month");
+  const progress = useProgress(range);
+  return (
+    <div className="space-y-4">
+      <DateRangeFilter granularity="month" value={range} onChange={setRange} allLabel="Default (last 6 months)" maxMonths={MAX_PROGRESS_MONTHS} label="Progress months" />
+      <ProgressBody progress={progress} />
+    </div>
+  );
+}
+
+function ProgressBody({ progress }: { progress: ReturnType<typeof useProgress> }) {
   const [asTable, setAsTable] = useState(false);
 
   if (progress.isPending) return <Skeleton className="h-[520px] w-full rounded-xl" />;
+  if (progress.isError)
+    return (
+      <Card>
+        <CardContent className="py-10 text-center text-sm text-destructive">{progress.error.message}</CardContent>
+      </Card>
+    );
   const data = progress.data!;
   const months = data.months;
+  if (months.length === 0)
+    return (
+      <Card>
+        <CardContent className="py-12 text-center text-sm text-muted-foreground">
+          There is no competency history for these months. Months before the first recorded assessment, and months after the current month, are not shown.
+        </CardContent>
+      </Card>
+    );
   const first = months[0];
   const last = months[months.length - 1];
   const qualifiedTotal = (m: ProgressMonth) => Object.values(m.qualified).reduce((a, b) => a + b, 0);
@@ -81,9 +109,9 @@ export function ProgressTab() {
           goodWhenUp={false}
         />
         <Kpi
-          label={`Qualified operators (level ${data.threshold}+)`}
+          label={`Employee–process qualifications (level ${data.threshold}+)`}
           value={String(qualifiedTotal(last))}
-          suffix="across processes"
+          suffix="pairs (an employee can qualify for several processes)"
           delta={qualifiedTotal(last) - qualifiedTotal(first)}
           deltaText={(d) => `${d >= 0 ? "+" : ""}${d} since ${shortMonth(first.period)}`}
           goodWhenUp
@@ -95,6 +123,14 @@ export function ProgressTab() {
           note={`${months.reduce((s, m) => s + m.improvements, 0)} level improvements · ${months.reduce((s, m) => s + m.actionsCompleted, 0)} actions completed`}
         />
       </Reveal>
+
+      {data.limitations && data.limitations.length > 0 && (
+        <ul className="list-disc space-y-0.5 rounded-lg border bg-card px-4 py-2.5 pl-8 text-xs text-muted-foreground" aria-label="How these figures are calculated">
+          {data.limitations.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      )}
 
       <div className="flex justify-end">
         <Button variant="outline" size="sm" onClick={() => setAsTable((t) => !t)} aria-pressed={asTable}>

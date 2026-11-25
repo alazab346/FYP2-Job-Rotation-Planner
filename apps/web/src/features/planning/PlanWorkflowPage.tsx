@@ -10,7 +10,8 @@ import { SyntheticDataNotice } from "@/components/SyntheticDataNotice";
 import { notifyError } from "@/components/crud/hooks";
 import { useGenerateDraft, useSavedPlans } from "@/api/queries";
 import { useCan } from "@/auth/auth-context";
-import { defaultPlanningPeriod, formatPeriod } from "@/lib/period";
+import { formatPeriod } from "@/lib/period";
+import { usePeriodParam } from "@/lib/period-param";
 import { PreviewPanel } from "./preview/PlanPreviewPage";
 import { SavedPlanPanel } from "./saved/SavedPlanPanel";
 
@@ -19,7 +20,7 @@ import { SavedPlanPanel } from "./saved/SavedPlanPanel";
  * approve / modify / reject workflow. Saving a draft is an explicit step; nothing is approved automatically.
  */
 export function PlanWorkflowPage() {
-  const [period, setPeriod] = useState(defaultPlanningPeriod);
+  const [period, setPeriod] = usePeriodParam();
   const [tab, setTab] = useState<"saved" | "preview">("saved");
   const [confirmReplace, setConfirmReplace] = useState(false);
   const can = useCan();

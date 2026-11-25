@@ -591,6 +591,20 @@ describe("finalisation and plan states", () => {
   });
 });
 
+describe("listing for the period selectors", () => {
+  it("lists the months of finalised plans only when asked, without a period filter", async () => {
+    const plan = await generate();
+    for (const item of plan.items) await decide(plan.monthlyPlanId, item, { decision: "approve" });
+    const before = (await get("/api/monthly-plans?status=finalized&limit=100")).body;
+    expect(before).toEqual({ total: 0, items: [] });
+    const version = (await detail(plan.monthlyPlanId)).version;
+    expect((await finalize(plan.monthlyPlanId, version)).status).toBe(200);
+    const after = (await get("/api/monthly-plans?status=finalized&limit=100")).body;
+    expect(after.items.map((p: { planningPeriod: string; status: string }) => [p.planningPeriod, p.status])).toEqual([["2027-01", "finalized"]]);
+    expect((await get("/api/monthly-plans?limit=100")).body.total).toBe(1);
+  });
+});
+
 describe("listing", () => {
   it("lists plans newest first with filters, counts and pagination", async () => {
     const first = await generate();

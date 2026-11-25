@@ -11,7 +11,7 @@ import { useAuth } from "@/auth/auth-context";
 import { gapCellClass, skillGap } from "@/lib/competency";
 import { employeeCode } from "@/lib/format";
 import { formatPeriod } from "@/lib/period";
-import { actionText, executionMeta } from "./meta";
+import { actionStatusMeta, actionText } from "./meta";
 import { NotLinked, Pill, Stat } from "./shared";
 import { Reveal } from "@/components/motion/Motion";
 
@@ -106,7 +106,7 @@ export function MyOverviewPage() {
               <p className="py-6 text-center text-sm text-muted-foreground">No development actions assigned right now.</p>
             ) : (
               active.map((a) => {
-                const meta = executionMeta[a.executionStatus ?? "scheduled"];
+                const meta = actionStatusMeta(a.executionStatus);
                 return (
                   <div key={a.planItemId} className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2">
                     <div className="min-w-0 flex-1">
