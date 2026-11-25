@@ -115,18 +115,35 @@ jobs:
         run: pnpm --filter api test
 
   secret-scan:
+    # Standalone gitleaks CLI over the checked-out git history. It needs no GitHub API access: gitleaks-action calls the
+    # pull-request commits API, which a read-only contents token cannot reach (HTTP 403, so the scan never ran).
+    # Permissions stay contents: read. A detected secret exits 1 and fails the job; an install, checksum or runtime
+    # error also fails it (set -e / non-zero exit).
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.28.0"
+      # SHA-256 of gitleaks_8.28.0_linux_x64.tar.gz, from the release checksum file; pinned so a replaced download is refused.
+      GITLEAKS_SHA256: "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb"
     steps:
       - name: Checkout repository (full history)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Scan for committed secrets
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install gitleaks (pinned, checksum-verified)
+        run: |
+          set -euo pipefail
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks version
+
+      - name: Scan the full git history for secrets
+        # --redact hides matched values in the log; --exit-code 1 fails the job on any finding; the repository
+        # .gitleaks.toml (default rules + a narrow allowlist of synthetic fixtures) is used. Every commit reachable from
+        # the checked-out ref is scanned, which includes all files of a pull request.
+        run: ./gitleaks git . --config .gitleaks.toml --redact --exit-code 1 --no-banner --verbose
 
   container:
     runs-on: ubuntu-latest
