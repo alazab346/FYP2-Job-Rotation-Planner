@@ -11,7 +11,8 @@ import { SyntheticDataNotice } from "@/components/SyntheticDataNotice";
 import { notifyError } from "@/components/crud/hooks";
 import { EmptyRow, LoadingRows, RowNumberCell, RowNumberHead } from "@/components/crud/kit";
 import { useOperationalNeeds, useProcesses, useSaveOperationalNeeds } from "@/api/queries";
-import { defaultPlanningPeriod, formatPeriod } from "@/lib/period";
+import { formatPeriod } from "@/lib/period";
+import { usePeriodParam } from "@/lib/period-param";
 import { cn } from "@/lib/utils";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
@@ -29,7 +30,7 @@ const levelTone = ["", "bg-muted text-muted-foreground", "bg-info-soft text-info
 
 /** FR-26: Administrators record the operational need of each process for a planning period. */
 export function OperationalNeedPage() {
-  const [period, setPeriod] = useState(defaultPlanningPeriod);
+  const [period, setPeriod] = usePeriodParam();
 
   return (
     <>
@@ -37,7 +38,7 @@ export function OperationalNeedPage() {
         kicker="ADMINISTRATION · PRIORITY SCORING"
         title="Operational need"
         description="How much each process needs extra qualified people in a planning period. It is one of the four factors in the development priority score."
-        actions={<PeriodSelect value={period} onChange={setPeriod} />}
+        actions={<PeriodSelect value={period} onChange={setPeriod} markPlans={false} />}
       />
       <SyntheticDataNotice />
       {/* key: switching period starts a fresh, unedited form */}

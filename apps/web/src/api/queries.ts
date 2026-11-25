@@ -15,7 +15,14 @@ import * as permissions from "./permissions";
 import * as account from "./account";
 import * as planning from "./mock/planning";
 import * as monthlyPlans from "./monthly-plans";
-import type { DecisionRequest } from "@job-planner/shared";
+import * as executionApi from "./execution";
+import * as dashboard from "./dashboard";
+import * as reports from "./reports";
+import * as selfService from "./self-service";
+import { authMode } from "./auth";
+import type { DateRange } from "@/lib/date-range";
+import type { SavedPlanStatus } from "@job-planner/shared";
+import type { DecisionRequest, ExecutionDetailsRequest, ExecutionStatusRequest, ReassessmentRequest, StartTrackingRequest } from "@job-planner/shared";
 
 export const queryKeys = {
   health: ["health"] as const,
@@ -43,6 +50,11 @@ export const queryKeys = {
   savedPlans: (period: string) => ["monthly-plans", "list", period] as const,
   savedPlan: (planId: number) => ["monthly-plans", "detail", planId] as const,
   itemHistory: (planId: number, planItemId: number) => ["monthly-plans", "history", planId, planItemId] as const,
+  executionPlan: (period: string) => ["execution-live", period] as const,
+  executionEvents: (executionRecordId: number) => ["execution-live", "events", executionRecordId] as const,
+  overview: (period: string) => ["dashboard", period] as const,
+  reportPlan: (period: string) => ["report-plan", period] as const,
+  reportCoverage: (period: string) => ["report-coverage", period] as const,
   execution: (period: string) => ["execution", period] as const,
   progress: ["progress"] as const,
   me: (employeeId: number | null) => ["me", employeeId] as const,
@@ -64,6 +76,9 @@ export const useDepartments = () => useQuery({ queryKey: queryKeys.departments, 
 export const useProcesses = () => useQuery({ queryKey: queryKeys.processes, queryFn: masterData.getProcesses });
 export const useWorkstations = () => useQuery({ queryKey: queryKeys.workstations, queryFn: masterData.getWorkstations });
 export const useEmployees = () => useQuery({ queryKey: queryKeys.employees, queryFn: masterData.getEmployees });
+/** Historical competency levels on a date; nothing is fetched while `asOf` is null. */
+export const useCompetencySnapshot = (asOf: string | null) =>
+  useQuery({ queryKey: [...queryKeys.competencies, "snapshot", asOf], queryFn: () => competency.getCompetencySnapshot(asOf!), enabled: asOf !== null, retry: false });
 export const useCompetencies = () => useQuery({ queryKey: queryKeys.competencies, queryFn: competency.getCompetencies });
 export const useRoles = () => useQuery({ queryKey: queryKeys.roles, queryFn: users.getRoles, staleTime: Infinity });
 export const useUsers = () => useQuery({ queryKey: queryKeys.users, queryFn: users.getUsers });
@@ -207,7 +222,7 @@ export const useRecordAssessment = () =>
 // ---------------------------------------------------------------- gap & coverage (FR-23 to FR-25)
 
 export const usePlanningSettings = () =>
-  useQuery({ queryKey: queryKeys.planningSettings, queryFn: api.getPlanningSettings });
+  useQuery({ queryKey: queryKeys.planningSettings, queryFn: selfService.getPlanningSettings, retry: false });
 /** Coverage depends on competencies, availability and processes: refetched whenever it is shown. */
 export const useCoverage = (period: string) =>
   useQuery({ queryKey: queryKeys.coverage(period), queryFn: () => api.getCoverage(period), staleTime: 0 });
@@ -238,6 +253,17 @@ export const useClearDecision = (period: string) =>
 
 export const useSavedPlans = (period: string) =>
   useQuery({ queryKey: queryKeys.savedPlans(period), queryFn: () => monthlyPlans.listPlans(period), staleTime: 0 });
+/**
+ * Months that already have a saved plan, for the period selectors (API mode only). A user who may not list plans, or
+ * an unreachable API, simply gets no extra months.
+ */
+export const useSavedPlanPeriods = (status?: SavedPlanStatus, enabled = true): string[] =>
+  useQuery({
+    queryKey: ["monthly-plans", "periods", status ?? "any"],
+    queryFn: () => monthlyPlans.listPlanPeriods(status).catch(() => [] as string[]),
+    enabled: authMode === "api" && enabled,
+    staleTime: 30_000,
+  }).data ?? [];
 export const useSavedPlan = (planId: number | null) =>
   useQuery({ queryKey: queryKeys.savedPlan(planId ?? 0), queryFn: () => monthlyPlans.getPlan(planId!), enabled: planId !== null, staleTime: 0 });
 export const useItemHistory = (planId: number, planItemId: number) =>
@@ -246,14 +272,57 @@ export const useItemHistory = (planId: number, planItemId: number) =>
 /** Workflow writes refresh every saved-plan query on success and on error (a 409 means the data moved on). */
 function useWorkflowMutation<TVariables, TResult>(mutationFn: (variables: TVariables) => Promise<TResult>) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn, onSettled: () => queryClient.invalidateQueries({ queryKey: ["monthly-plans"] }) });
+  return useMutation({
+    mutationFn,
+    onSettled: () => Promise.all([["monthly-plans"], ["report-plan"], ["dashboard"], ["execution-live"], ["me"]].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
 }
 export const useGenerateDraft = (period: string) => useWorkflowMutation((replaceDraft: boolean) => monthlyPlans.generateDraft(period, replaceDraft));
 export const useDecideItem = (planId: number) =>
   useWorkflowMutation(({ planItemId, body }: { planItemId: number; body: DecisionRequest }) => monthlyPlans.decide(planId, planItemId, body));
 export const useFinalizePlan = (planId: number) => useWorkflowMutation((expectedVersion: number) => monthlyPlans.finalize(planId, expectedVersion));
 
-// ---------------------------------------------------------------- execution (FR-39, FR-40)
+// ---------------------------------------------------------------- execution & reassessment, API mode (FR-39, FR-40)
+
+export const useExecutionPlan = (period: string) =>
+  useQuery({ queryKey: queryKeys.executionPlan(period), queryFn: () => executionApi.getExecutionPlan(period), staleTime: 0, retry: false });
+export const useExecutionEvents = (executionRecordId: number) =>
+  useQuery({ queryKey: queryKeys.executionEvents(executionRecordId), queryFn: () => executionApi.getEvents(executionRecordId), staleTime: 0 });
+
+/** Execution writes refresh execution, dashboard and employee views on success and on error (a 409 means the data moved on). */
+function useExecutionMutation<TVariables, TResult>(mutationFn: (variables: TVariables) => Promise<TResult>, extra: QueryKey[] = []) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () =>
+      Promise.all([["execution-live"], ["dashboard"], ["me"], ["progress"], ...extra].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
+}
+export const useStartTracking = () => useExecutionMutation((body: StartTrackingRequest) => executionApi.startTracking(body));
+export const useChangeExecutionStatus = () =>
+  useExecutionMutation(({ id, body }: { id: number; body: ExecutionStatusRequest }) => executionApi.changeStatus(id, body));
+export const useUpdateExecutionDetails = () =>
+  useExecutionMutation(({ id, body }: { id: number; body: ExecutionDetailsRequest }) => executionApi.updateDetails(id, body));
+/** A reassessment changes the current level: gaps, coverage, the matrix and the next plan preview all refresh (FR-40). */
+export const useReassess = () =>
+  useExecutionMutation(({ id, body }: { id: number; body: ReassessmentRequest }) => executionApi.reassess(id, body), [
+    queryKeys.competencies,
+    queryKeys.assessments,
+    ["analysis"],
+    ["planning-preview"],
+    ["report-coverage"],
+  ]);
+
+// ---------------------------------------------------------------- dashboard & reports (FR-41 to FR-45)
+
+export const useOverview = (period: string, enabled = true) =>
+  useQuery({ queryKey: queryKeys.overview(period), queryFn: () => dashboard.getOverview(period), staleTime: 0, retry: false, enabled });
+export const useReportPlan = (period: string) =>
+  useQuery({ queryKey: queryKeys.reportPlan(period), queryFn: () => reports.getReportPlan(period), staleTime: 0, retry: false });
+export const useReportCoverage = (period: string) =>
+  useQuery({ queryKey: queryKeys.reportCoverage(period), queryFn: () => reports.getReportCoverage(period), staleTime: 0, retry: false });
+
+// ---------------------------------------------------------------- execution, mock mode (FR-39, FR-40)
 
 export const useExecution = (period: string) =>
   useQuery({ queryKey: queryKeys.execution(period), queryFn: () => planning.getExecution(period), staleTime: 0 });
@@ -266,16 +335,18 @@ export const useSetExecutionStatus = (period: string) =>
 
 // ---------------------------------------------------------------- progress (FR-45)
 
-export const useProgress = () => useQuery({ queryKey: queryKeys.progress, queryFn: () => planning.getProgress(), staleTime: 0 });
+/** Progress over time; `range` is a month range ("YYYY-MM"), or none for the default window. */
+export const useProgress = (range?: DateRange | null) =>
+  useQuery({ queryKey: [...queryKeys.progress, range?.from ?? "default", range?.to ?? "default"], queryFn: () => selfService.getProgress(range), staleTime: 0, retry: false });
 
 // ---------------------------------------------------------------- employee self-service (FR-11 to FR-17)
 // The signed-in employee's id comes from the session; the real API reads it from the JWT.
 
 export const useMyProfile = (employeeId: number | null) =>
-  useQuery({ queryKey: [...queryKeys.me(employeeId), "profile"], queryFn: () => api.getMyProfile(employeeId) });
+  useQuery({ queryKey: [...queryKeys.me(employeeId), "profile"], queryFn: () => selfService.getMyProfile(employeeId) });
 export const useUpdateMyProfile = (employeeId: number | null) =>
   useInvalidatingMutation(
-    (input: { contactPhone: string; contactEmail: string }) => api.updateMyProfile(employeeId, input),
+    (input: { contactPhone: string; contactEmail: string }) => selfService.updateMyProfile(employeeId, input),
     [[...queryKeys.me(employeeId), "profile"]],
   );
 export const useMyCompetencies = (employeeId: number | null) =>
@@ -283,7 +354,7 @@ export const useMyCompetencies = (employeeId: number | null) =>
 export const useMyAssessments = (employeeId: number | null) =>
   useQuery({ queryKey: [...queryKeys.me(employeeId), "assessments"], queryFn: () => competency.getMyAssessments(employeeId), staleTime: 0 });
 export const useMyActions = (employeeId: number | null) =>
-  useQuery({ queryKey: [...queryKeys.me(employeeId), "actions"], queryFn: () => planning.getMyActions(employeeId), staleTime: 0 });
+  useQuery({ queryKey: [...queryKeys.me(employeeId), "actions"], queryFn: () => selfService.getMyActions(employeeId), staleTime: 0 });
 
 // ---------------------------------------------------------------- roles & permissions (D-34)
 

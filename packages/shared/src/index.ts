@@ -385,3 +385,212 @@ export interface DecisionResponse {
   planStatus: SavedPlanStatus;
   planVersion: number;
 }
+
+// ---------------------------------------------------------------- execution and reassessment (Phase 3, FR-39, FR-40)
+
+/** scheduled: tracked, not started · in_progress · completed · not_completed (cancelled or not achieved). Provisional (X-02). */
+export type ExecutionRecordStatus = "scheduled" | "in_progress" | "completed" | "not_completed";
+export type ExecutionEventType = "created" | "status_changed" | "details_updated" | "reassessed";
+/** Reassessed level compared with the level when the plan was generated. */
+export type ReassessmentOutcome = "improved" | "unchanged" | "declined";
+
+export interface ExecutionReassessment {
+  assessmentId: number;
+  assessedLevel: number;
+  assessedDate: IsoDate;
+  remarks: string | null;
+  assessedBy: PlanActorRef | null;
+  outcome: ReassessmentOutcome;
+}
+
+export interface ExecutionRecordView {
+  executionRecordId: number;
+  status: ExecutionRecordStatus;
+  scheduledDate: IsoDate | null;
+  startedDate: IsoDate | null;
+  completedDate: IsoDate | null;
+  notes: string | null;
+  evidenceNote: string | null;
+  /** Send back as expectedVersion with every change. */
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: PlanActorRef | null;
+  updatedBy: PlanActorRef | null;
+  eventCount: number;
+}
+
+/** An accepted action of a finalised plan, with its execution and reassessment. */
+export interface ExecutionItem {
+  planItemId: number;
+  selectionOrder: number;
+  employeeId: number;
+  employeeName: string;
+  processId: number;
+  processName: string;
+  /** The effective (accepted) action. */
+  actionType: ActionType;
+  trainer: PlanPersonRef | null;
+  recommendedActionType: ActionType;
+  decision: "approved" | "modified";
+  levelAtPlan: number;
+  targetLevel: number;
+  currentLevel: number;
+  execution: ExecutionRecordView | null;
+  reassessment: ExecutionReassessment | null;
+  allowedTransitions: ExecutionRecordStatus[];
+  canReassess: boolean;
+}
+
+export interface ExecutionCounts {
+  executable: number;
+  notTracked: number;
+  scheduled: number;
+  in_progress: number;
+  completed: number;
+  not_completed: number;
+  reassessed: number;
+}
+
+export interface ExecutionPlanView {
+  period: PlanningPeriod;
+  /** The period's active plan, if any; only a finalised plan has executable actions. */
+  plan: { monthlyPlanId: number; status: SavedPlanStatus; finalizedAt: string | null } | null;
+  items: ExecutionItem[];
+  counts: ExecutionCounts;
+}
+
+export interface ExecutionEventRecord {
+  executionEventId: number;
+  eventType: ExecutionEventType;
+  fromStatus: ExecutionRecordStatus | null;
+  toStatus: ExecutionRecordStatus;
+  effectiveDate: IsoDate | null;
+  remarks: string | null;
+  recordedAt: string;
+  recordedBy: PlanActorRef | null;
+}
+
+export interface StartTrackingRequest {
+  planItemId: number;
+  scheduledDate?: IsoDate | null;
+  remarks?: string;
+}
+
+export interface ExecutionStatusRequest {
+  status: ExecutionRecordStatus;
+  /** Start date (in_progress) or completion date (completed); defaults to today. */
+  effectiveDate?: IsoDate;
+  remarks?: string;
+  evidenceNote?: string;
+  expectedVersion: number;
+}
+
+export interface ExecutionDetailsRequest {
+  scheduledDate?: IsoDate | null;
+  evidenceNote?: string | null;
+  remarks?: string;
+  expectedVersion: number;
+}
+
+export interface ReassessmentRequest {
+  assessedLevel: number;
+  assessedDate: IsoDate;
+  remarks?: string;
+  expectedVersion: number;
+}
+
+export interface ReassessmentResponse {
+  item: ExecutionItem;
+  previousLevel: number;
+  currentLevel: number;
+}
+
+// ---------------------------------------------------------------- analytics and reports (Phase 3, FR-45)
+
+export interface OverviewProcessCoverage {
+  processId: number;
+  processName: string;
+  minQualifiedOperators: number;
+  baselineQualified: number;
+  monthlyQualified: number;
+  status: "below_minimum" | "at_minimum" | "above_minimum";
+}
+
+export interface ActionTypeOutcome {
+  executable: number;
+  completed: number;
+  reassessed: number;
+  improved: number;
+}
+
+export interface AnalyticsOverview {
+  period: PlanningPeriod;
+  workforce: { activeEmployees: number; activeProcesses: number; activeWorkstations: number };
+  gaps: { openGaps: number; totalGapLevels: number; employeesWithGaps: number; plannableGaps: number } | null;
+  coverage: {
+    qualifiedThreshold: number;
+    belowMinimum: number;
+    atMinimum: number;
+    aboveMinimum: number;
+    monthlyBelowMinimum: number;
+    processes: OverviewProcessCoverage[];
+  } | null;
+  plan: { monthlyPlanId: number; status: SavedPlanStatus; counts: PlanItemCounts } | null;
+  execution: ExecutionCounts & { completionRate: number | null; byActionType: Record<ActionType, ActionTypeOutcome> };
+  reassessment: { reassessed: number; improved: number; unchanged: number; declined: number };
+  /** Configuration problems or data limitations the reader should know about. */
+  notes: string[];
+}
+
+/** One month of the progress report (same fields as the mock-mode progress report). */
+export interface ProgressPoint {
+  period: PlanningPeriod;
+  avgLevel: number;
+  totalGap: number;
+  qualified: Record<number, number>;
+  assessments: number;
+  improvements: number;
+  actionsCompleted: number;
+}
+
+export interface ProgressReport {
+  threshold: number;
+  processes: { processId: number; name: string; minQualifiedOperators: number }[];
+  months: ProgressPoint[];
+  /** How the figures were reconstructed and what is not historical. */
+  limitations?: string[];
+}
+
+// ---------------------------------------------------------------- employee self-service (FR-11 to FR-21)
+
+export interface MyActionView {
+  planItemId: number;
+  period: PlanningPeriod;
+  processName: string;
+  actionType: ActionType;
+  outcome: "approved" | "modified";
+  trainerName: string | null;
+  levelAtPlan: number;
+  targetLevel: number;
+  executionStatus: ExecutionStatus | ExecutionRecordStatus | null;
+  executionDate: IsoDate | null;
+  reassessedLevel: number | null;
+}
+
+export interface MyProfileView {
+  employeeId: number;
+  name: string;
+  departmentName: string;
+  loginIdentifier: string | null;
+  contactPhone: string;
+  contactEmail: string;
+}
+
+export interface PlanningSettingsView {
+  qualifiedBackupLevel: number;
+  /** The date the app validates against and defaults months from: today, or the demonstration reference date. */
+  businessDate: IsoDate;
+  /** True when a local demonstration reference date (APP_REFERENCE_DATE) is active. */
+  demonstrationMode: boolean;
+}

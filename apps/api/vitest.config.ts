@@ -5,6 +5,9 @@ import { defineConfig } from "vitest/config";
 // Derive the test DATABASE_URL from the project's .env before any test module
 // loads, so the shared Prisma client in lib/prisma.ts connects to planner_test.
 function testDatabaseUrl(): string {
+  // CI has no .env: it passes the URL of its throwaway database explicitly. test-setup.ts still refuses any database that
+  // is not called planner_test, so this can never point the tests at planner or planner_smoke.
+  if (process.env.TEST_DATABASE_URL) return process.env.TEST_DATABASE_URL;
   const envPath = resolve(import.meta.dirname, "..", "..", ".env");
   const envText = readFileSync(envPath, "utf8");
   const match = envText.match(/^DATABASE_URL=(.+)$/m);

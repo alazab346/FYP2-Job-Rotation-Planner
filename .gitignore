@@ -37,11 +37,10 @@ tmp/
 .DS_Store
 Thumbs.db
 
-# Editor (keep shared settings)
+# Editor and local tool settings: personal, never committed
 .idea/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
+.vscode/
+.claude/settings.local.json
 
 # Datasets: original downloads and raw source data are not committed by default
 datasets/*.zip

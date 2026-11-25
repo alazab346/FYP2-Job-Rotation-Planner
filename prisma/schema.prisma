@@ -66,6 +66,9 @@ model AppUser {
   supervisorDecisions SupervisorDecision[]
   generatedPlans      MonthlyPlan[]          @relation("PlanGeneratedBy")
   finalizedPlans      MonthlyPlan[]          @relation("PlanFinalizedBy")
+  executionsCreated   ExecutionRecord[]      @relation("ExecutionCreatedBy")
+  executionsUpdated   ExecutionRecord[]      @relation("ExecutionUpdatedBy")
+  executionEvents     ExecutionEvent[]
   passwordResetTokens PasswordResetToken[]
 
   @@map("app_user")
@@ -157,11 +160,16 @@ model CompetencyAssessment {
   executionRecordId Int?     @map("execution_record_id")
   assessedLevel     Int      @map("assessed_level")
   assessedDate      DateTime @map("assessed_date") @db.Date
+  // Phase 3: assessor's remarks (e.g. evidence observed during reassessment).
+  remarks           String?  @db.Text
 
   competency      Competency       @relation(fields: [competencyId], references: [competencyId], onDelete: Restrict)
   assessedBy      AppUser          @relation(fields: [assessedByUserId], references: [userId], onDelete: Restrict)
   executionRecord ExecutionRecord? @relation(fields: [executionRecordId], references: [executionRecordId], onDelete: SetNull)
 
+  // At most one reassessment per execution record (provisional, docs/decisions.md X-08). NULLs (ordinary
+  // assessments) are not affected by the unique index.
+  @@unique([executionRecordId])
   @@index([competencyId, assessedDate])
   @@map("competency_assessment")
 }
@@ -322,9 +330,10 @@ model MonthlyPlanItem {
   version                    Int      @default(1)
   updatedAt                  DateTime @default(now()) @updatedAt @map("updated_at")
 
-  monthlyPlan      MonthlyPlan     @relation(fields: [monthlyPlanId], references: [monthlyPlanId], onDelete: Cascade)
-  candidateAction  CandidateAction @relation(fields: [candidateActionId], references: [candidateActionId], onDelete: Restrict)
-  effectiveTrainer Employee?       @relation("EffectiveTrainer", fields: [effectiveTrainerEmployeeId], references: [employeeId], onDelete: Restrict)
+  monthlyPlan      MonthlyPlan      @relation(fields: [monthlyPlanId], references: [monthlyPlanId], onDelete: Cascade)
+  candidateAction  CandidateAction  @relation(fields: [candidateActionId], references: [candidateActionId], onDelete: Restrict)
+  effectiveTrainer Employee?        @relation("EffectiveTrainer", fields: [effectiveTrainerEmployeeId], references: [employeeId], onDelete: Restrict)
+  executionRecord  ExecutionRecord?
 
   @@unique([monthlyPlanId, candidateActionId])
   @@map("monthly_plan_item")
@@ -355,15 +364,55 @@ model SupervisorDecision {
 
 model ExecutionRecord {
   executionRecordId Int       @id @default(autoincrement()) @map("execution_record_id")
+  // The accepting decision (approved or modified) the execution follows; kept for traceability.
   decisionId        Int       @map("decision_id")
+  // Phase 3: one execution record per finalised plan item (duplicate prevention).
+  monthlyPlanItemId Int       @unique @map("monthly_plan_item_id")
+  // scheduled | in_progress | completed | not_completed (provisional, docs/decisions.md X-02)
   executionStatus   String    @map("execution_status") @db.VarChar(20)
+  scheduledDate     DateTime? @map("scheduled_date") @db.Date
+  startedDate       DateTime? @map("started_date") @db.Date
+  // Completion date of a completed execution (stored at 00:00 UTC of that date).
   completedAt       DateTime? @map("completed_at")
+  // Latest remarks on the record; every remark is also kept in execution_event.
   notes             String?   @db.Text
+  evidenceNote      String?   @map("evidence_note") @db.Text
+  createdByUserId   Int       @map("created_by_user_id")
+  updatedByUserId   Int       @map("updated_by_user_id")
+  version           Int       @default(1)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
 
   supervisorDecision SupervisorDecision     @relation(fields: [decisionId], references: [decisionId], onDelete: Restrict)
+  monthlyPlanItem    MonthlyPlanItem        @relation(fields: [monthlyPlanItemId], references: [planItemId], onDelete: Restrict)
+  createdBy          AppUser                @relation("ExecutionCreatedBy", fields: [createdByUserId], references: [userId], onDelete: Restrict)
+  updatedBy          AppUser                @relation("ExecutionUpdatedBy", fields: [updatedByUserId], references: [userId], onDelete: Restrict)
   assessments        CompetencyAssessment[]
+  events             ExecutionEvent[]
 
+  @@index([executionStatus])
   @@map("execution_record")
+}
+
+// Phase 3: append-only history of an execution record (creation, status changes, detail updates, reassessment).
+model ExecutionEvent {
+  executionEventId  Int       @id @default(autoincrement()) @map("execution_event_id")
+  executionRecordId Int       @map("execution_record_id")
+  // created | status_changed | details_updated | reassessed
+  eventType         String    @map("event_type") @db.VarChar(20)
+  fromStatus        String?   @map("from_status") @db.VarChar(20)
+  toStatus          String    @map("to_status") @db.VarChar(20)
+  // The date the change took effect (start or completion date), when it has one.
+  effectiveDate     DateTime? @map("effective_date") @db.Date
+  remarks           String?   @db.Text
+  recordedByUserId  Int       @map("recorded_by_user_id")
+  recordedAt        DateTime  @default(now()) @map("recorded_at")
+
+  executionRecord ExecutionRecord @relation(fields: [executionRecordId], references: [executionRecordId], onDelete: Restrict)
+  recordedBy      AppUser         @relation(fields: [recordedByUserId], references: [userId], onDelete: Restrict)
+
+  @@index([executionRecordId, recordedAt])
+  @@map("execution_event")
 }
 
 // D-37: one-time "forgot password" links. Only a SHA-256 hash of the token is

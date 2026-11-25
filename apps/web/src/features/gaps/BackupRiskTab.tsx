@@ -14,7 +14,8 @@ import { EmptyRow, RowNumberCell, RowNumberHead } from "@/components/crud/kit";
 import { SortableHead } from "@/components/crud/SortableHead";
 import { useSort } from "@/components/crud/sorting";
 import { useCoverageReport } from "@/api/queries";
-import { defaultPlanningPeriod, formatPeriod } from "@/lib/period";
+import { formatPeriod } from "@/lib/period";
+import { usePeriodParam } from "@/lib/period-param";
 import { cn } from "@/lib/utils";
 
 const availabilityLabel: Record<string, string> = {
@@ -32,7 +33,7 @@ const coverageStatusMeta: Record<CoverageStatus, { label: string; className: str
 
 /** FR-24, FR-25, FR-43: Process Backup-Risk View, calculated by the planning engine. */
 export function BackupRiskTab() {
-  const [period, setPeriod] = useState(defaultPlanningPeriod);
+  const [period, setPeriod] = usePeriodParam();
   const coverage = useCoverageReport(period);
   const [detail, setDetail] = useState<ProcessCoverage | null>(null);
 

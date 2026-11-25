@@ -23,6 +23,8 @@ import { employeeCode } from "@/lib/format";
 import { defaultPlanningPeriod, formatPeriod } from "@/lib/period";
 import { cn } from "@/lib/utils";
 import { actionLabel } from "@/features/planning/labels";
+import { authMode } from "@/api/auth";
+import { ExecutionWorkflowPage } from "./live/ExecutionWorkflowPage";
 
 const statuses: { value: ExecutionStatus; label: string; className: string }[] = [
   { value: "pending", label: "Not started", className: "text-muted-foreground" },
@@ -33,7 +35,12 @@ const statuses: { value: ExecutionStatus; label: string; className: string }[] =
 const statusOf = (item: ExecutionItemView): ExecutionStatus => item.execution?.executionStatus ?? "pending";
 
 /** FR-39, FR-40: record execution of approved actions and reassess competency afterwards. */
+/** API mode: execution and reassessment in PostgreSQL. Mock mode: the in-browser demonstration. */
 export function ExecutionPage() {
+  return authMode === "api" ? <ExecutionWorkflowPage /> : <MockExecutionPage />;
+}
+
+function MockExecutionPage() {
   const [period, setPeriod] = useState(defaultPlanningPeriod);
   const execution = useExecution(period);
   const setStatus = useSetExecutionStatus(period);

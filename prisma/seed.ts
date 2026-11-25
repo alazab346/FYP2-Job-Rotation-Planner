@@ -239,6 +239,8 @@ async function advanceSequences() {
 }
 
 async function main() {
+  // The seed creates synthetic test accounts (test-administrator, test-supervisor, test-employee). Never create them in production.
+  if (process.env.NODE_ENV === "production") throw new Error("The synthetic seed must not be run with NODE_ENV=production.");
   if (!existsSync(resolve(SEED_DIR, "role.csv"))) {
     throw new Error(
       "datasets/seed/ has no CSV files. They are not published in the repository " +

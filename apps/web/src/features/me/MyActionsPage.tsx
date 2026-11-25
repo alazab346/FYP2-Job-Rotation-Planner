@@ -1,3 +1,6 @@
+import { useRangeParams } from "@/lib/period-param";
+import { DateRangeFilter } from "@/components/DateRangeFilter";
+import { inRange } from "@/lib/date-range";
 import { ArrowRight } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,7 +12,7 @@ import { useSort } from "@/components/crud/sorting";
 import { useMyActions } from "@/api/queries";
 import { useAuth } from "@/auth/auth-context";
 import { formatPeriod } from "@/lib/period";
-import { actionText, executionMeta } from "./meta";
+import { actionStatusMeta, actionText } from "./meta";
 import { NotLinked, Pill } from "./shared";
 
 /**
@@ -20,12 +23,14 @@ export function MyActionsPage() {
   const { user } = useAuth();
   const employeeId = user?.employeeId ?? null;
   const actions = useMyActions(employeeId);
-  const rows = actions.data ?? [];
+  const [monthRange, setMonthRange] = useRangeParams("month");
+  const all = actions.data ?? [];
+  const rows = monthRange === null ? all : all.filter((a) => inRange(a.period, monthRange, "month"));
   const sorting = useSort(rows, {
     period: (a) => a.period,
     action: (a) => actionText[a.actionType],
     process: (a) => a.processName,
-    status: (a) => executionMeta[a.executionStatus ?? "scheduled"].label,
+    status: (a) => actionStatusMeta(a.executionStatus).label,
   });
   if (employeeId === null) return <NotLinked />;
 
@@ -39,9 +44,12 @@ export function MyActionsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-bold">Assigned actions</CardTitle>
-          <CardDescription>Newest month first.</CardDescription>
+          <CardDescription>Newest month first. Only your own actions are listed.</CardDescription>
         </CardHeader>
         <CardContent>
+          <div className="mb-4">
+            <DateRangeFilter granularity="month" value={monthRange} onChange={setMonthRange} allLabel="All months" label="Action months" />
+          </div>
           <Table className="min-w-[820px] table-fixed">
             <TableHeader>
               <TableRow>
@@ -65,10 +73,10 @@ export function MyActionsPage() {
               {actions.isPending ? (
                 <LoadingRows columns={6} />
               ) : sorting.sorted.length === 0 ? (
-                <EmptyRow columns={6} message="No development actions have been approved for you yet." />
+                <EmptyRow columns={6} message={all.length === 0 ? "No development actions have been approved for you yet." : "None of your actions fall in the selected months."} />
               ) : (
                 sorting.sorted.map((a, index) => {
-                  const meta = executionMeta[a.executionStatus ?? "scheduled"];
+                  const meta = actionStatusMeta(a.executionStatus);
                   return (
                     <TableRow key={a.planItemId}>
                       <RowNumberCell index={index} />

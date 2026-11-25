@@ -1,20 +1,20 @@
-import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PeriodSelect } from "@/components/PeriodSelect";
 import { LevelChip } from "@/components/competency/LevelChip";
 import { EmptyRow } from "@/components/crud/kit";
-import { usePlan } from "@/api/queries";
+import { useReportPlan } from "@/api/queries";
 import { employeeCode } from "@/lib/format";
-import { defaultPlanningPeriod, formatPeriod } from "@/lib/period";
+import { formatPeriod } from "@/lib/period";
+import { usePeriodParam } from "@/lib/period-param";
 import { cn } from "@/lib/utils";
 import { actionLabel, statusMeta } from "@/features/planning/labels";
 
 /** FR-44: Monthly Training and Job-Rotation Recommendation View (read-only report). */
 export function RecommendationsReport() {
-  const [period, setPeriod] = useState(defaultPlanningPeriod);
-  const plan = usePlan(period);
+  const [period, setPeriod] = usePeriodParam();
+  const plan = useReportPlan(period);
   const items = plan.data?.items ?? [];
 
   return (
@@ -23,7 +23,7 @@ export function RecommendationsReport() {
         <CardTitle className="text-lg font-bold">Monthly recommendations · {formatPeriod(period)}</CardTitle>
         <CardDescription>
           {plan.data
-            ? `${items.length} recommended actions, generated ${plan.data.plan.generatedDate}. Ranked by priority score.`
+            ? `${items.length} recommended actions, generated ${plan.data.generatedDate}${plan.data.status ? ` · plan ${plan.data.status.replace("_", " ")}` : ""}. Ranked by priority score.`
             : "No plan has been generated for this month."}
         </CardDescription>
       </CardHeader>
@@ -48,7 +48,7 @@ export function RecommendationsReport() {
             </TableHeader>
             <TableBody>
               {items.length === 0 ? (
-                <EmptyRow columns={7} message={plan.data ? "No actions were selected." : "Generate the plan under Monthly planning."} />
+                <EmptyRow columns={7} message={plan.data ? "No actions were selected." : "Save a plan under Monthly planning."} />
               ) : (
                 items.map((item) => {
                   const c = item.candidate;

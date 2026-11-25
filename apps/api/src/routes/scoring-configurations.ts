@@ -4,6 +4,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { calendarDateField } from "../lib/validation.js";
 import { requireAuth, requirePermission } from "../middleware/auth.js";
 import type { ScoringConfiguration } from "@prisma/client";
 
@@ -32,7 +33,7 @@ const createSchema = z
     criticalityWeight: WEIGHT,
     operationalNeedWeight: WEIGHT,
     normalizationMethod: z.enum(["min_max", "max_scale"]),
-    effectiveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format."),
+    effectiveDate: calendarDateField,
   })
   .refine(
     (d) => Math.abs(d.skillGapWeight + d.backupRiskWeight + d.criticalityWeight + d.operationalNeedWeight - 1) < 0.001,

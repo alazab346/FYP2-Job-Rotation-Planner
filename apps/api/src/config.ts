@@ -2,11 +2,17 @@
 // the API refuses to start with a missing or placeholder JWT secret.
 import dotenv from "dotenv";
 import { resolve } from "node:path";
+import { parseReferenceDate } from "./lib/business-date.js";
 
 // src/config.ts and dist/config.js both sit three levels below the repo root.
 dotenv.config({ path: resolve(import.meta.dirname, "..", "..", "..", ".env"), quiet: true });
 
 const isProduction = process.env.NODE_ENV === "production";
+
+// Optional local demonstration date (docs/decisions.md X-15). Validated at start-up so a bad value, or any value in
+// production, stops the API instead of silently changing business dates.
+const referenceDate = parseReferenceDate(process.env.APP_REFERENCE_DATE, process.env.NODE_ENV);
+if (referenceDate) console.warn(`DEMONSTRATION MODE: the business date is fixed at ${referenceDate} (APP_REFERENCE_DATE). Sessions, audit timestamps and logs still use real time.`);
 
 function jwtSecret(): string {
   const secret = process.env.JWT_SECRET?.trim() ?? "";
@@ -19,6 +25,8 @@ function jwtSecret(): string {
 export const config = {
   port: Number(process.env.PORT) || 4000,
   isProduction,
+  /** Demonstration business date from APP_REFERENCE_DATE, or null (normal behaviour). */
+  referenceDate,
   jwtSecret: jwtSecret(),
   /** How long a sign-in lasts. */
   sessionHours: 8,

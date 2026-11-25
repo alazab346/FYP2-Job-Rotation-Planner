@@ -46,6 +46,7 @@ export async function cleanTestData() {
       employee_availability,
       action_constraint_check,
       monthly_plan_item,
+      execution_event,
       execution_record,
       supervisor_decision,
       candidate_action,
