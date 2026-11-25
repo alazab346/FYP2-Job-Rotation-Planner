@@ -11,6 +11,7 @@ import { mailConfig } from "../config.js";
 import { newPasswordData } from "../lib/accounts.js";
 import { HttpError } from "../lib/http-error.js";
 import { sendPasswordResetEmail } from "../lib/mailer.js";
+import { logger } from "../lib/logger.js";
 import { prisma } from "../lib/prisma.js";
 import { passwordField } from "../lib/validation.js";
 import { rateLimit } from "../middleware/rate-limit.js";
@@ -47,7 +48,8 @@ passwordResetRouter.post("/auth/forgot-password", rateLimit({ max: 5, windowMs: 
     message: "If an active account uses that email address, we have sent it a link to reset the password.",
   });
   // After answering, so the response time does not reveal whether the account exists.
-  issueResetLink(email).catch((e) => console.error("Password reset email failed:", e instanceof Error ? e.message : e));
+  // The address is not logged (personal data); the request id ties the failure to the request.
+  issueResetLink(email).catch((e) => logger.error("password reset email failed", { requestId: req.id, reason: e instanceof Error ? e.message : "unknown" }));
 });
 
 const resetInput = z.object({ token: z.string().min(20).max(200), newPassword: passwordField });

@@ -73,12 +73,12 @@ describe("start-up validation in config", () => {
   });
 
   it("starts with a valid value, warns, and exposes it", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubEnv("APP_REFERENCE_DATE", "2027-02-15");
     vi.stubEnv("JWT_SECRET", "x".repeat(40));
     const { config } = await import("../config.js");
     expect(config.referenceDate).toBe("2027-02-15");
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("DEMONSTRATION MODE"));
+    // Phase 4A: start-up warnings are collected by loadConfig and written by the structured logger (src/index.ts).
+    expect(config.warnings.join(" ")).toContain("DEMONSTRATION MODE");
   });
 
   it("starts normally without the option", async () => {

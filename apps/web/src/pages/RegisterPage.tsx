@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/FormField";
 import { BrandLockup } from "@/components/layout/BrandLockup";
-import { useRegisterEmployee } from "@/api/queries";
+import { useAuthOptions, useRegisterEmployee } from "@/api/queries";
 import { registrationSchema, type RegistrationValues } from "@/features/users/schemas";
 import { parseEmployeeCode } from "@/lib/format";
 import { PasswordInput } from "@/components/PasswordInput";
@@ -21,6 +21,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 export function RegisterPage() {
   const navigate = useNavigate();
   const register = useRegisterEmployee();
+  const options = useAuthOptions();
   const form = useForm<RegistrationValues>({
     resolver: zodResolver(registrationSchema),
     defaultValues: { employeeCode: "", fullName: "", loginIdentifier: "", password: "", confirmPassword: "" },
@@ -43,6 +44,33 @@ export function RegisterPage() {
       },
     ),
   );
+
+  // The server refuses registration unless it is enabled; the page says so instead of offering a form that fails.
+  // Fail closed: unless the server confirms that registration is enabled, no form is offered.
+  if (!options.data?.selfRegistration)
+    return (
+      <div className="flex min-h-svh items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md space-y-6">
+          <BrandLockup tone="dark" />
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl font-bold">Accounts are created by your administrator</CardTitle>
+              <CardDescription>
+                {options.isPending ? "Checking whether self-service registration is available…" : "Self-service registration is not available. Ask your administrator to create your account."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline">
+                <Link to="/login">
+                  <ArrowLeft />
+                  Back to sign in
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
 
   return (
     <div className="flex min-h-svh items-center justify-center px-4 py-10">

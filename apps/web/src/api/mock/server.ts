@@ -62,7 +62,7 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 /** POST /api/auth/login */
 export function login(loginIdentifier: string, password: string): Promise<SessionUser> {
   const user = users.find((u) => u.loginIdentifier === loginIdentifier.trim().toLowerCase());
-  if (!user || passwords[user.userId] !== password) return fail("Invalid login ID or password.");
+  if (!password || !user || passwords[user.userId] !== password) return fail("Invalid login ID or password.");
   if (user.accountStatus !== "active") return fail("This account is deactivated.");
 
   const role = roles.find((r) => r.roleId === user.roleId)!.roleName;

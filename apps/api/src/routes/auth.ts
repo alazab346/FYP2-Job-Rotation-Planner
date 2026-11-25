@@ -2,8 +2,9 @@
 import { Router } from "express";
 import bcrypt from "bcrypt";
 import { z } from "zod";
-import { config } from "../config.js";
+import { config, selfRegistrationAllowed } from "../config.js";
 import { HttpError } from "../lib/http-error.js";
+import { recordAuthFailure } from "../lib/metrics.js";
 import { prisma } from "../lib/prisma.js";
 import { loadSessionUser, sessionCookieOptions, setSessionCookie } from "../lib/session.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -26,8 +27,14 @@ authRouter.post("/auth/login", rateLimit({ max: 10, windowMs: 15 * 60_000 }), as
 
   const user = await prisma.appUser.findUnique({ where: { loginIdentifier } });
   const passwordOk = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
-  if (!user || !passwordOk) throw new HttpError(401, INVALID);
-  if (user.accountStatus !== "active") throw new HttpError(403, "This account is deactivated.");
+  if (!user || !passwordOk) {
+    recordAuthFailure();
+    throw new HttpError(401, INVALID);
+  }
+  if (user.accountStatus !== "active") {
+    recordAuthFailure();
+    throw new HttpError(403, "This account is deactivated.");
+  }
 
   const sessionUser = await loadSessionUser(user.userId);
   if (!sessionUser) throw new HttpError(401, INVALID);
@@ -39,6 +46,11 @@ authRouter.post("/auth/login", rateLimit({ max: 10, windowMs: 15 * 60_000 }), as
 authRouter.post("/auth/logout", (_req, res) => {
   res.clearCookie(config.sessionCookie, sessionCookieOptions);
   res.status(204).end();
+});
+
+/** GET /api/auth/options: public sign-in options the web app needs before anyone signs in. */
+authRouter.get("/auth/options", (_req, res) => {
+  res.json({ selfRegistration: selfRegistrationAllowed() });
 });
 
 authRouter.get("/auth/me", requireAuth, (req, res) => {

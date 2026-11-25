@@ -19,7 +19,7 @@ import * as executionApi from "./execution";
 import * as dashboard from "./dashboard";
 import * as reports from "./reports";
 import * as selfService from "./self-service";
-import { authMode } from "./auth";
+import { authMode, getAuthOptions } from "./auth";
 import type { DateRange } from "@/lib/date-range";
 import type { SavedPlanStatus } from "@job-planner/shared";
 import type { DecisionRequest, ExecutionDetailsRequest, ExecutionStatusRequest, ReassessmentRequest, StartTrackingRequest } from "@job-planner/shared";
@@ -220,6 +220,9 @@ export const useRecordAssessment = () =>
   );
 
 // ---------------------------------------------------------------- gap & coverage (FR-23 to FR-25)
+
+/** Public sign-in options (self-registration on or off); fetched before anyone signs in. */
+export const useAuthOptions = () => useQuery({ queryKey: ["auth-options"], queryFn: getAuthOptions, staleTime: 5 * 60_000, retry: false });
 
 export const usePlanningSettings = () =>
   useQuery({ queryKey: queryKeys.planningSettings, queryFn: selfService.getPlanningSettings, retry: false });

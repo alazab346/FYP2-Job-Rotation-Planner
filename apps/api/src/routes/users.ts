@@ -7,6 +7,7 @@ import bcrypt from "bcrypt";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { accountView, assertEmailFree, newPasswordData, SALT_ROUNDS } from "../lib/accounts.js";
+import { selfRegistrationAllowed } from "../config.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { idParam, passwordField, profileFields, statusSchema } from "../lib/validation.js";
@@ -183,6 +184,9 @@ const registrationInput = z.object({
 });
 
 usersRouter.post("/auth/register", rateLimit({ max: 10, windowMs: 15 * 60_000 }), async (req, res) => {
+  // Phase 4A policy: accounts are created by an Administrator. Public registration exists only when explicitly enabled
+  // (ALLOW_SELF_REGISTRATION=true); otherwise the route behaves as if it did not exist, before reading the body.
+  if (!selfRegistrationAllowed()) throw new HttpError(404, "Not found.");
   const input = registrationInput.parse(req.body);
   const employee = await prisma.employee.findUnique({ where: { employeeId: input.employeeId } });
   // Same message for "not found" and "name mismatch", so the form cannot be used to probe records.

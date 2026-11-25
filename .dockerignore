@@ -1,0 +1,30 @@
+# Keep the build context small and free of secrets and private data (Phase 4A).
+**/node_modules
+**/dist
+**/.vite
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.vscode
+.idea
+.claude
+# Secrets and local configuration
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+secrets
+# Data, dumps and documents that must never enter an image
+datasets
+fyp1-files
+FYP1_REQUIREMENTS_SUMMARY.md
+**/*.dump
+**/*.sql.gz
+**/*.csv
+**/*.pdf
+prompts
+docs
+tests

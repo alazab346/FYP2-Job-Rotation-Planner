@@ -11,7 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandLockup } from "@/components/layout/BrandLockup";
 import { homePathFor, useAuth } from "@/auth/auth-context";
-import { authMode } from "@/api/auth";
+import { authMode, showDemoAccounts } from "@/api/auth";
+import { useAuthOptions } from "@/api/queries";
+import { DEMO_PASSWORD } from "@/api/mock/data";
 import { PasswordInput } from "@/components/PasswordInput";
 
 const loginSchema = z.object({
@@ -21,7 +23,7 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>;
 
 // Synthetic test accounts. Real API: seeded by prisma/seed.ts, password = SEED_PASSWORD
-// from your .env. Mock mode: the in-browser demo accounts, password demo1234.
+// from your .env. Mock mode: the in-browser demo accounts (password only present in mock-mode builds).
 const demoAccounts =
   authMode === "api"
     ? [
@@ -37,6 +39,7 @@ const demoAccounts =
 
 export function LoginPage() {
   const { user, login } = useAuth();
+  const authOptions = useAuthOptions();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +82,7 @@ export function LoginPage() {
 
   function fillDemo(loginIdentifier: string) {
     form.setValue("loginIdentifier", loginIdentifier, { shouldValidate: true });
-    if (authMode === "mock") form.setValue("password", "demo1234", { shouldValidate: true });
+    if (authMode === "mock" && DEMO_PASSWORD) form.setValue("password", DEMO_PASSWORD, { shouldValidate: true });
     else form.setFocus("password");
   }
 
@@ -154,15 +157,20 @@ export function LoginPage() {
                 </Button>
               </form>
 
-              <p className="mt-4 text-center text-sm text-muted-foreground">
-                Employee without an account?{" "}
-                <Link to="/register" className="font-medium text-accent-foreground underline-offset-4 hover:underline">
-                  Register for self-service
-                </Link>
-              </p>
+              {authOptions.data?.selfRegistration ? (
+                <p className="mt-4 text-center text-sm text-muted-foreground">
+                  Employee without an account?{" "}
+                  <Link to="/register" className="font-medium text-accent-foreground underline-offset-4 hover:underline">
+                    Register for self-service
+                  </Link>
+                </p>
+              ) : (
+                <p className="mt-4 text-center text-sm text-muted-foreground">No account yet? Ask your administrator to create one.</p>
+              )}
             </CardContent>
           </Card>
 
+          {showDemoAccounts && (
           <div className="rounded-lg border border-dashed bg-card/60 p-4 text-sm">
             <p className="font-semibold">Demo accounts (synthetic)</p>
             <p className="mb-3 text-xs text-muted-foreground">
@@ -172,7 +180,7 @@ export function LoginPage() {
                 </>
               ) : (
                 <>
-                  Mock sign-in (VITE_AUTH_MODE=mock). Password for all: <code className="font-semibold">demo1234</code>
+                  Mock sign-in (VITE_AUTH_MODE=mock). Password for all: <code className="font-semibold">{DEMO_PASSWORD}</code>
                 </>
               )}
             </p>
@@ -190,6 +198,7 @@ export function LoginPage() {
               ))}
             </div>
           </div>
+          )}
         </div>
       </section>
     </div>

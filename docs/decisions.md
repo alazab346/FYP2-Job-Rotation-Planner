@@ -347,3 +347,13 @@ FYP1 basis: the Supervisor records execution status and a competency reassessmen
 - **CI now runs the tests.** The workflow starts a throwaway PostgreSQL 17 container named `planner_test`, passes it as `TEST_DATABASE_URL` (used by `apps/api/vitest.config.ts` only when set; `test-setup.ts` still refuses any database not called `planner_test`), applies the migrations, and runs the engine, web and API tests besides the existing lint and builds. The session secret is generated per run and masked; no `.env` and no real data are involved. It could not be executed locally: the first pull-request run is its real test.
 - **Seeds refuse production.** `prisma/seed.ts` and `prisma/seed-dev.ts` create synthetic `test-*` accounts and now stop when `NODE_ENV=production`. The web app's mock sign-in accounts exist only when the app is built with `VITE_AUTH_MODE=mock` (the default is the real API).
 - **Repository hygiene.** `.vscode/` and `.claude/settings.local.json` are ignored entirely (the previous rule kept `.vscode/settings.json` trackable). `.gitattributes` normalises text files to LF in the repository and marks binaries; the index was already all LF, so nothing is renormalised.
+
+## Phase 4A production readiness (2026-11-25)
+
+- **Public self-registration is off by default** (owner policy). `POST /api/auth/register` answers 404 unless `ALLOW_SELF_REGISTRATION=true`; the web app asks `GET /api/auth/options` and fails closed. This turns FR-4's public registration into an opt-in.
+- **Configuration fails fast** (`loadConfig`): production requires an https `WEB_ORIGIN`, `DATABASE_URL` and a strong `JWT_SECRET`; `TRUST_PROXY` is a hop count only; `APP_REFERENCE_DATE` stays refused.
+- **Security headers implemented in-house** (about 20 lines) instead of adding `helmet`, to avoid a new dependency; the web app's headers and CSP are generated at build time into `dist/_headers`.
+- **Mock sign-in cannot reach a production bundle**: the build refuses `VITE_AUTH_MODE=mock` (unless `ALLOW_MOCK_BUILD=true` for an offline demo), the demo password is injected only into mock builds, and `scripts/check-web-bundle.mjs` verifies the output.
+- **Health split**: liveness (`/api/health`, `/api/health/live`) never touches the database; readiness (`/api/health/ready`) does, with a 2 s limit. Metrics only with a bearer token.
+- **Oversized request bodies return 413** (they returned 500).
+- **No new migrations, no schema change, no new runtime dependency.** Details: [docs/operations/](operations/README.md).
