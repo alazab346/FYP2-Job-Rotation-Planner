@@ -3,9 +3,11 @@ import cors from "cors";
 import express from "express";
 import { config } from "./config.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
+import { requestContext } from "./middleware/request-context.js";
 import { sameOriginWrites } from "./middleware/same-origin.js";
+import { securityHeaders } from "./middleware/security-headers.js";
 import { authRouter } from "./routes/auth.js";
-import { healthRouter } from "./routes/health.js";
+import { createHealthRouter, type ReadinessCheck } from "./routes/health.js";
 import { masterDataRouter } from "./routes/master-data.js";
 import { usersRouter } from "./routes/users.js";
 import { competencyRouter } from "./routes/competency.js";
@@ -23,21 +25,20 @@ import { analyticsRouter } from "./routes/analytics.js";
 import { selfServiceRouter } from "./routes/self-service.js";
 import { passwordResetRouter } from "./routes/password-reset.js";
 
-export function createApp() {
+/** `readinessCheck` is replaceable for tests; production uses the database check. */
+export function createApp({ readinessCheck }: { readinessCheck?: ReadinessCheck } = {}) {
   const app = express();
 
   app.disable("x-powered-by");
+  // Only the declared number of reverse-proxy hops is trusted for the client IP (TRUST_PROXY, default none).
+  app.set("trust proxy", config.trustProxy);
+  app.use(requestContext);
+  app.use(securityHeaders({ production: config.isProduction }));
   // Only the web app may call the API with the session cookie.
   app.use(cors({ origin: config.webOrigin, credentials: true, exposedHeaders: ["X-Total-Count"] }));
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
   app.use(sameOriginWrites);
-  app.use((_req, res, next) => {
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Cache-Control", "no-store");
-    next();
-  });
 
   app.get("/", (_req, res) => {
     res.json({
@@ -46,7 +47,7 @@ export function createApp() {
     });
   });
 
-  app.use("/api", healthRouter);
+  app.use("/api", createHealthRouter({ check: readinessCheck, metricsToken: config.metricsToken }));
   app.use("/api", authRouter);
   app.use("/api", masterDataRouter);
   app.use("/api", usersRouter);

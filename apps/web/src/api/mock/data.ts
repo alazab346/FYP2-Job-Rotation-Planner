@@ -49,7 +49,9 @@ export const userDisplayNames: Record<number, string> = {
 };
 
 /** Mock only: the demo accounts use this password. Real auth is server-side (argon2/bcrypt + JWT). */
-export const DEMO_PASSWORD = "demo1234";
+// Injected at build time (vite.config.ts): the literal exists only in mock-mode builds and tests; a real API-mode
+// production bundle contains an empty string, so no demo credential ships with it.
+export const DEMO_PASSWORD: string = __MOCK_DEMO_PASSWORD__;
 
 /**
  * Mock only: plain-text passwords keyed by userId. The real API stores

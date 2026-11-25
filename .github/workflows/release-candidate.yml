@@ -1,0 +1,54 @@
+name: Release candidate (manual, approval-gated)
+
+# Builds the artifacts a staging deployment would use, only when a person starts it, and only after the reviewers of
+# the "staging" GitHub environment approve (configure: Settings > Environments > staging > Required reviewers).
+# It deliberately contains NO deployment step and NO hosting credentials: Phase 4B adds the deploy step for the host
+# the project owner selects. See docs/operations/CI_CD.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "Public https URL of the staging API, ending in /api (build-time value for the web app)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-release-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the web app for the given API
+        env:
+          VITE_API_URL: ${{ inputs.api_url }}
+        run: |
+          case "$VITE_API_URL" in https://*/api) ;; *) echo "api_url must be an https:// URL ending in /api" >&2; exit 1;; esac
+          pnpm --filter "./packages/*" build
+          pnpm --filter web build
+          node scripts/check-web-bundle.mjs
+
+      - name: Build the API image (kept local to the runner; not pushed)
+        run: docker build --target runtime -t jrp-api:${{ github.sha }} .
+
+      - name: Upload the web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist-${{ github.sha }}
+          path: apps/web/dist
+          retention-days: 14

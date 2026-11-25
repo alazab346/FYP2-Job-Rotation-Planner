@@ -3,6 +3,7 @@
 // catalogue to the `permission` table and, the first time only, the default
 // grants to `role_permission`. After that the Administrator edits the grants
 // on the Roles & permissions page.
+import { logger } from "./logger.js";
 import { prisma } from "./prisma.js";
 import type { RoleName } from "./session.js";
 
@@ -60,7 +61,7 @@ export async function ensurePermissions() {
       })),
     );
     await prisma.rolePermission.createMany({ data });
-    console.log(`Permissions: default grants created for ${roles.length} roles.`);
+    logger.info("default permission grants created", { roles: roles.length });
   }
 
   // Re-apply the locked Administrator permissions in case they were removed directly in the database.

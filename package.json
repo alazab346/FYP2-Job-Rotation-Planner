@@ -8,12 +8,12 @@
     "lint": "pnpm --filter web lint",
     "build": "pnpm --filter \"./packages/*\" build && pnpm --filter web build && pnpm --filter api build",
     "test": "pnpm -r --if-present test",
-    "db:migrate": "pnpm prisma migrate dev",
+    "db:migrate": "node scripts/guard-dev-database.mjs && pnpm prisma migrate dev",
     "db:deploy": "pnpm prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:seed:dev": "tsx prisma/seed-dev.ts",
+    "db:seed": "node scripts/guard-dev-database.mjs && tsx prisma/seed.ts",
+    "db:seed:dev": "node scripts/guard-dev-database.mjs && tsx prisma/seed-dev.ts",
     "db:check": "tsx prisma/check-integrity.ts",
-    "db:reset": "pnpm prisma migrate reset"
+    "db:reset": "node scripts/guard-dev-database.mjs && pnpm prisma migrate reset"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

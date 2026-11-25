@@ -1,0 +1,18 @@
+# Secret scanning (Phase 4A, CI job "secret-scan"). Default gitleaks rules, plus an allowlist for files that hold only
+# synthetic, CI-only or placeholder values by design (test fixtures, the CI workflow's throwaway database password,
+# environment templates with <placeholders>). Anything else that looks like a credential fails the build.
+title = "jrp gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic test fixtures, CI-only values and documented placeholders"
+paths = [
+  '''apps/api/src/.*\.test\.ts''',
+  '''apps/web/src/.*\.test\.ts''',
+  '''packages/planner-engine/test/.*''',
+  '''\.github/workflows/.*\.yml''',
+  '''deploy/env/.*\.env\.example''',
+  '''\.env\.example''',
+]
