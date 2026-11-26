@@ -70,8 +70,26 @@ model AppUser {
   executionsUpdated   ExecutionRecord[]      @relation("ExecutionUpdatedBy")
   executionEvents     ExecutionEvent[]
   passwordResetTokens PasswordResetToken[]
+  sessions            UserSession[]
 
   @@map("app_user")
+}
+
+/// Persistent sign-in sessions, one per signed-in device (migration 0012; docs/operations/SESSIONS.md). The JWT carries
+/// a random 32-byte session secret; only its SHA-256 hash is stored, so a database leak cannot be replayed as a
+/// session. Timestamps are written by the API in UTC.
+model UserSession {
+  sessionHash String    @id @map("session_hash") @db.Char(64)
+  userId      Int       @map("user_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+
+  user AppUser @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_session")
 }
 
 model Department {

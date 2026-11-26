@@ -13,6 +13,7 @@ import { HttpError } from "../lib/http-error.js";
 import { sendPasswordResetEmail } from "../lib/mailer.js";
 import { logger } from "../lib/logger.js";
 import { prisma } from "../lib/prisma.js";
+import { sessionStore } from "../lib/session-store.js";
 import { passwordField } from "../lib/validation.js";
 import { rateLimit } from "../middleware/rate-limit.js";
 
@@ -65,5 +66,6 @@ passwordResetRouter.post("/auth/reset-password", rateLimit({ max: 10, windowMs: 
     prisma.appUser.update({ where: { userId: row.userId }, data: await newPasswordData(newPassword, false) }),
     prisma.passwordResetToken.updateMany({ where: { userId: row.userId, usedAt: null }, data: { usedAt: new Date() } }),
   ]);
+  await sessionStore.revokeAll(row.userId);
   res.json({ message: "Your password was changed. Sign in with the new password." });
 });

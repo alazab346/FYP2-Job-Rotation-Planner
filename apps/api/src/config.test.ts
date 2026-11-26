@@ -39,6 +39,8 @@ describe("loadConfig: production refuses unsafe settings", () => {
     ["an unknown log level", { LOG_LEVEL: "verbose" }, /LOG_LEVEL/],
     ["a weak metrics token", { METRICS_TOKEN: "short" }, /METRICS_TOKEN/],
     ["an invalid port", { PORT: "70000" }, /PORT/],
+    ["a disabled or tiny API rate limit", { API_RATE_LIMIT_PER_MINUTE: "0" }, /API_RATE_LIMIT_PER_MINUTE/],
+    ["a non-numeric API rate limit", { API_RATE_LIMIT_PER_MINUTE: "lots" }, /API_RATE_LIMIT_PER_MINUTE/],
   ])("refuses %s", (_name, over, message) => {
     expect(() => loadConfig(prod(over))).toThrow(message);
   });

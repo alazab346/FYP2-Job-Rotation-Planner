@@ -40,9 +40,13 @@ the platform's proxy hop count, and the health check path set to `/api/health/li
 4. **API image:** `docker build -t jrp-api .` (or the platform builds the Dockerfile from the repository).
 5. **Database:** `docker build --target migrate -t jrp-api-migrate . && docker run --rm --env-file … jrp-api-migrate`
    — applies the 11 migrations to the empty staging database.
-6. **Initial accounts, safely:** do **not** run `pnpm db:seed` (refused in production). Create the first Administrator
-   with a one-off, reviewed SQL insert (bcrypt hash generated offline, `must_change_password = true`), then create the
-   other testers through **Users** in the app. Load synthetic workforce data with a reviewed import, never real HICOM
+6. **Initial accounts, safely:** do **not** run `pnpm db:seed` (refused in production) and do not enable
+   self-registration. Run the bootstrap once, typing (or piping) the password on standard input:
+   `docker run --rm -i --env-file … -e BOOTSTRAP_ADMIN_LOGIN=<login> jrp-api node dist/scripts/bootstrap-admin.js`
+   (locally: `BOOTSTRAP_ADMIN_LOGIN=<login> pnpm --filter api exec tsx src/scripts/bootstrap-admin.ts`). It creates the
+   three roles and the default permission grants on an empty database, then one Administrator who must change the
+   password at first sign-in; it refuses to run when any active Administrator exists, and never prints the password.
+   Create the other testers through **Users** in the app. Load synthetic workforce data with a reviewed import, never real HICOM
    data without the owner's approval and a data-protection review.
 7. **HTTPS and origins:** custom domains on both hosts; confirm `WEB_ORIGIN` equals the web app origin exactly.
 8. **Start the API;** check `GET https://api.<domain>/api/health/live` and `/api/health/ready` → 200.

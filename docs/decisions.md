@@ -357,3 +357,13 @@ FYP1 basis: the Supervisor records execution status and a competency reassessmen
 - **Health split**: liveness (`/api/health`, `/api/health/live`) never touches the database; readiness (`/api/health/ready`) does, with a 2 s limit. Metrics only with a bearer token.
 - **Oversized request bodies return 413** (they returned 500).
 - **No new migrations, no schema change, no new runtime dependency.** Details: [docs/operations/](operations/README.md).
+
+## Final security review before online staging (2026-11-26)
+
+- **First Administrator:** `bootstrapAdministrator` (`apps/api/src/lib/bootstrap-admin.ts`, CLI `scripts/bootstrap-admin.ts`) creates the three roles and default grants on an empty database and one Administrator who must change the password; it refuses when an active Administrator exists and runs in one advisory-locked transaction. No default credentials; registration stays off; seeds stay refused in production. `ensurePermissions` can now run inside a caller's transaction (behaviour unchanged otherwise).
+- **Per-user API limit:** 600 requests/minute per signed-in user (per IP without a session), in memory, bounded, health endpoints excluded (`API_RATE_LIMIT_PER_MINUTE`, minimum 60 in production, off by default only under `NODE_ENV=test`).
+- **Offline mock builds isolated:** written to `dist-offline-demo/`, refused into any `dist` folder, no API origin in their CSP, visible banner.
+- **Printable report fix:** a refused data source (e.g. the Administrator role without competency/gap permissions) is reported instead of crashing the page.
+- **Logout revocation (R-03) not implemented:** true per-session revocation needs a persistent session store (new table, migration). Owner decision requested; alternatives in the final review report.
+
+- **Persistent sessions (R-03, option A approved by the owner):** per-device `user_session` rows keyed by SHA-256 of a random secret carried in the JWT (`sid`); logout revokes one device; password change/reset and deactivation revoke all. Migration `0012_user_session` (in `prisma/migrations/`) was applied to `planner_test` only on 2026-11-27 after owner approval; `planner` and `planner_smoke` still need their own approval. Without the table the API runs in legacy mode outside production and refuses to start in production. Details: [docs/operations/SESSIONS.md](operations/SESSIONS.md).

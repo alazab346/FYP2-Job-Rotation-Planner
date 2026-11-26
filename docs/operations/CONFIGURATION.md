@@ -16,6 +16,7 @@ missing or unsafe value. Templates: [`deploy/env/api.staging.env.example`](../..
 | `TRUST_PROXY` | no | `false` or a hop count 1–9 | Number of reverse proxies in front of the API; `true` is refused |
 | `ALLOW_SELF_REGISTRATION` | no | `true`/`false` | Default `false` (owner decision to enable; logged as a warning) |
 | `LOG_LEVEL` | no | debug/info/warn/error/silent | Default `info` (`silent` under tests) |
+| `API_RATE_LIMIT_PER_MINUTE` | no | ≥ 60 | Requests per minute per signed-in user (per IP without a session); default 600; health endpoints not counted |
 | `METRICS_TOKEN` | no | ≥ 24 random chars | Enables `GET /api/metrics` with `Authorization: Bearer …`; unset = 404 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | for reset emails | warning if missing | Without them password-reset links are not delivered |
 | `APP_REFERENCE_DATE` | never | **refused** | Local demonstrations only (X-15) |

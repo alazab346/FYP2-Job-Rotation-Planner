@@ -4,6 +4,7 @@ import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { AppSidebar } from "./AppSidebar";
 import { BusinessDateGate } from "./BusinessDateGate";
 import { Topbar } from "./Topbar";
+import { authMode } from "@/api/auth";
 
 export function AppLayout() {
   const { pathname } = useLocation();
@@ -16,6 +17,11 @@ export function AppLayout() {
 
       <div className="flex min-h-svh flex-col lg:pl-[276px] print:pl-0">
         <Topbar />
+        {authMode === "mock" && (
+          <div role="status" className="border-b border-warning/40 bg-warning-soft px-4 py-2 text-center text-xs font-semibold text-warning print:hidden">
+            Offline demonstration (mock sign-in): synthetic data kept in this browser only. Not connected to any server.
+          </div>
+        )}
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           <PageFade key={pathname}>
             <BusinessDateGate>

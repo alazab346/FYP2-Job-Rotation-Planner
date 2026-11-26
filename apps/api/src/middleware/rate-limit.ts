@@ -1,29 +1,71 @@
-// Small in-memory limiter for the login route (no extra dependency).
-// Good enough for a single API process; a shared store would be needed if the
-// API ever runs as several instances.
+// Small in-memory fixed-window limiters (no extra dependency). Suitable for the single API instance of the academic
+// pilot; with several instances each would count separately and a shared store is needed (docs/operations/BACKLOG.md
+// R-04). Memory is bounded: expired windows are pruned, and when MAX_KEYS live windows exist the oldest are dropped.
 import type { NextFunction, Request, Response } from "express";
+import { config } from "../config.js";
 import { HttpError } from "../lib/http-error.js";
+import { readSession } from "../lib/session.js";
 
-export function rateLimit({ max, windowMs }: { max: number; windowMs: number }) {
+const MAX_KEYS = 10_000;
+
+interface Options {
+  max: number;
+  windowMs: number;
+  /** Message of the 429 response. */
+  message?: string;
+  /** Bucket key; the client IP (proxy-aware through TRUST_PROXY) by default. */
+  key?: (req: Request) => string;
+  /** Requests for which the limiter does not count. */
+  skip?: (req: Request) => boolean;
+}
+
+export function rateLimit({ max, windowMs, message = "Too many sign-in attempts. Please wait a few minutes and try again.", key, skip }: Options) {
   const hits = new Map<string, { count: number; resetAt: number }>();
 
   return (req: Request, res: Response, next: NextFunction) => {
+    if (skip?.(req)) return next();
     const now = Date.now();
-    const key = req.ip ?? "unknown";
-    let entry = hits.get(key);
+    const k = key ? key(req) : (req.ip ?? "unknown");
+    let entry = hits.get(k);
     if (!entry || entry.resetAt <= now) {
+      hits.delete(k); // re-inserted at the end, so Map order stays oldest-first
       entry = { count: 0, resetAt: now + windowMs };
-      hits.set(key, entry);
+      hits.set(k, entry);
     }
     entry.count += 1;
 
-    // Occasional cleanup so the map cannot grow without bound.
-    if (hits.size > 10_000) for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
+    if (hits.size > MAX_KEYS) {
+      for (const [hk, v] of hits) if (v.resetAt <= now) hits.delete(hk);
+      // Still too many live windows (many distinct clients): drop the oldest rather than grow without bound.
+      for (const hk of hits.keys()) {
+        if (hits.size <= MAX_KEYS) break;
+        if (hk !== k) hits.delete(hk);
+      }
+    }
 
     if (entry.count > max) {
       res.setHeader("Retry-After", Math.ceil((entry.resetAt - now) / 1000));
-      throw new HttpError(429, "Too many sign-in attempts. Please wait a few minutes and try again.");
+      throw new HttpError(429, message);
     }
     next();
   };
+}
+
+/**
+ * Overall API request limit per signed-in user (or per client IP without a valid session), so one account or one
+ * client cannot monopolise the single pilot instance with expensive report or planning requests. Health and
+ * metrics endpoints are not counted. `perMinute` 0 disables it (the default only under NODE_ENV=test).
+ */
+export function apiRateLimit(perMinute: number = config.apiRateLimitPerMinute) {
+  if (perMinute <= 0) return (_req: Request, _res: Response, next: NextFunction) => next();
+  return rateLimit({
+    max: perMinute,
+    windowMs: 60_000,
+    message: "Too many requests. Please wait a minute and try again.",
+    skip: (req) => req.path.startsWith("/api/health") || req.path === "/api/metrics",
+    key: (req) => {
+      const claims = readSession(req.cookies?.[config.sessionCookie]);
+      return claims ? `user:${claims.userId}` : `ip:${req.ip ?? "unknown"}`;
+    },
+  });
 }

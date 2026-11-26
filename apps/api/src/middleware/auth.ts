@@ -5,6 +5,7 @@ import { config } from "../config.js";
 import { HttpError } from "../lib/http-error.js";
 import type { PermissionKey } from "../lib/permissions.js";
 import { loadSessionUser, readSession, sessionCookieOptions, type RoleName, type SessionUser } from "../lib/session.js";
+import { sessionStore, sessionStoreMode } from "../lib/session-store.js";
 
 /**
  * Routes still allowed while the account must change its password (D-35):
@@ -15,7 +16,12 @@ const ALLOWED_BEFORE_PASSWORD_CHANGE = new Set(["GET /api/auth/me", "POST /api/a
 /** Requires a valid, current session; attaches req.user. */
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const claims = readSession(req.cookies?.[config.sessionCookie]);
-  const user = claims ? await loadSessionUser(claims.userId, claims.sessionVersion) : null;
+  let user = claims ? await loadSessionUser(claims.userId, claims.sessionVersion) : null;
+  // Persistent sessions: the token must name a live session of this user. A token without one (issued before the
+  // session table existed) is refused. A database error fails closed (the request errors, it is not let through).
+  if (user && claims && (await sessionStoreMode()) === "database") {
+    if (!claims.sid || !(await sessionStore.isActive(claims.sid, claims.userId))) user = null;
+  }
   if (!user) {
     res.clearCookie(config.sessionCookie, sessionCookieOptions);
     throw new HttpError(401, "Please sign in.");

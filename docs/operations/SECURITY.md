@@ -20,7 +20,7 @@ role changes and password changes take effect immediately. Every route enforces 
 | Brute force | 10 attempts per 15 minutes per client IP on login, password change, registration and reset; 5 on forgot-password |
 | Session | HS256 JWT (user id + session version), 8 h, in an HttpOnly cookie; `Secure` in production; `SameSite=Lax` |
 | Revocation | Password change/reset raises `session_version` (signs out every session); deactivation and role changes apply on the next request |
-| Logout | Clears the cookie. The token itself stays valid until expiry if it was copied (*residual R-03*) |
+| Logout | Revokes this device's persistent session and clears the cookie; other devices stay signed in ([SESSIONS.md](SESSIONS.md)). **Requires migration 0012** (applied to `planner_test` only so far); without it cookie-only outside production, and production refuses to start |
 | Password reset | 32 random bytes, only the SHA-256 stored, single use, 5 minutes, constant response (no enumeration) |
 | Secrets | `JWT_SECRET` ≥ 32 characters, not a placeholder, not repetitive in production; refused otherwise |
 
@@ -58,7 +58,9 @@ enforcement under those grants (`lib/rbac-defaults.test.ts`, `routes/date-select
   `script-src 'self'`, `connect-src 'self' <API origin>`, `frame-ancestors 'none'`, `object-src 'none'`. Styles need
   `'unsafe-inline'` because sonner and react-style-singleton inject `<style>` elements; Google Fonts is the only
   third-party origin (*residual R-08: self-host the fonts*). Verified in headless Chrome: 0 CSP violations on the
-  public pages of the production build. Signed-in pages under the CSP still need a check on staging.
+  public pages of the production build, and **0 violations, 0 exceptions, 0 console errors on 24 signed-in page visits and a dialog for all
+  three roles** (dialogs, date filters, matrix history, execution, dashboards, printable report), with the production
+  bundle served under its CSP and the API reverse-proxied on the same origin.
 
 ## Proxy, CORS, CSRF
 
@@ -70,7 +72,10 @@ enforcement under those grants (`lib/rbac-defaults.test.ts`, `routes/date-select
 ## Mock sign-in and demonstration mode
 
 - `VITE_AUTH_MODE=mock` is for development. `vite build` refuses it in production mode unless `ALLOW_MOCK_BUILD=true`
-  (an explicitly offline demo build); CI proves the refusal.
+  (an explicitly offline demo build); CI proves the refusal. Such a build is written to `dist-offline-demo/` (git-ignored),
+  never `dist/`; an attempt to write it into any `dist` folder is refused; its CSP allows no API origin; it shows an
+  "Offline demonstration" banner; and it fails `check-web-bundle.mjs`, so it cannot pass the release workflow. It talks
+  to no server, so it cannot expose real data.
 - The demo password is injected at build time only into mock builds; API-mode bundles contain an empty string, and the
   mock login refuses empty passwords. `scripts/check-web-bundle.mjs` fails the build if `demo1234`, a source map or the
   value of any server-only secret appears in `apps/web/dist`.
@@ -101,14 +106,14 @@ query strings, bodies or employee details. Unexpected errors return a generic me
 | 10 | CORS | Yes | Single origin; https in production | config tests | – |
 | 11 | Cookies | Yes | HttpOnly, Secure (prod), SameSite=Lax | code review | `__Host-` prefix not used (R-13) |
 | 12 | Headers/CSP | Yes | API and web headers | tests, CSP check | as above |
-| 13 | Rate limiting | Yes | Per-IP limits on auth routes; proxy-safe | tests | in-memory, single instance (R-04) |
+| 13 | Rate limiting | Yes | Per-IP limits on auth routes; per-user (or per-IP) API limit, 600/min default; proxy-safe; bounded memory | `production-security.test.ts` | in-memory, single instance (R-04) |
 | 14 | Sensitive data exposure | Yes | `no-store`; generic errors; minimal health/metrics output | tests | – |
 | 15 | Logging/error leakage | Yes | Redacting structured logger; request ids | `logger.test.ts`, error test | – |
 | 16 | Dependencies/supply chain | Yes | Frozen lockfile; `pnpm audit --audit-level=high` in CI; gitleaks | CI | 1 moderate advisory in a web build tool (R-09) |
 | 17 | File upload | No | No upload endpoints (evidence is a text note) | code review | – |
 | 18 | Configuration/environment | Yes | `loadConfig` fails fast; templates separate public and server-only values | `config.test.ts` | – |
 | 19 | Source maps/build exposure | Yes | `sourcemap: false`; bundle check | `check-web-bundle.mjs` | – |
-| 20 | Input validation/resource limits | Yes | Zod on every input; 100 kB bodies (now 413, was 500); page and range caps | `performance-smoke.test.ts` | no global per-user API limit (R-05) |
+| 20 | Input validation/resource limits | Yes | Zod on every input; 100 kB bodies (now 413, was 500); page and range caps | `performance-smoke.test.ts` | – |
 
 A category is listed as covered only where the control was read in the code and exercised by a test or check; the
 "Residual" column records what remains.

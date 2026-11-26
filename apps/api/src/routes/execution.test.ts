@@ -3,9 +3,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../app.js";
-import { cleanTestData, seedTestData, setupTestDatabase, testPrisma, type TestSeed } from "../test-setup.js";
+import { cleanTestData, issueTestToken, seedTestData, setupTestDatabase, testPrisma, type TestSeed } from "../test-setup.js";
 import { PERIOD, client, daysAgo, finalizedPlan, seedWorkflow, today, type WorkflowIds } from "../test-workflow-fixture.js";
-import { signSession } from "../lib/session.js";
 
 const app = createApp();
 let seed: TestSeed;
@@ -96,7 +95,7 @@ describe("history keeps its author", () => {
     const tracker = await testPrisma.appUser.create({ data: { roleId: seed.viewerRole.roleId, loginIdentifier: "second-supervisor", passwordHash: seed.admin.passwordHash, accountStatus: "active" } });
     const { planItemIds } = await finalizedPlan(app, seed.viewerToken);
     expect((await api.get(`/api/users/${tracker.userId}/deletion-check`, seed.adminToken)).body).toMatchObject({ decisions: 0, canDelete: true });
-    expect((await start(planItemIds[0], {}, signSession(tracker.userId, tracker.sessionVersion))).status).toBe(201);
+    expect((await start(planItemIds[0], {}, await issueTestToken(tracker.userId, tracker.sessionVersion))).status).toBe(201);
     expect((await api.get(`/api/users/${tracker.userId}/deletion-check`, seed.adminToken)).body).toMatchObject({ decisions: 1, canDelete: false });
     const del = await request(app).delete(`/api/users/${tracker.userId}`).set("Cookie", `jrp_session=${seed.adminToken}`);
     expect(del.status).toBe(409);

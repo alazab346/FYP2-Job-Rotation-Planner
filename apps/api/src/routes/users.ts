@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { accountView, assertEmailFree, newPasswordData, SALT_ROUNDS } from "../lib/accounts.js";
 import { selfRegistrationAllowed } from "../config.js";
+import { sessionStore } from "../lib/session-store.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { idParam, passwordField, profileFields, statusSchema } from "../lib/validation.js";
@@ -154,6 +155,7 @@ usersRouter.patch("/users/:id/status", ...adminOnly, async (req, res) => {
     // Deactivating also ends every open session of the account.
     data: { accountStatus: isActive ? "active" : "inactive", ...(isActive ? {} : { sessionVersion: { increment: 1 } }) },
   });
+  if (!isActive) await sessionStore.revokeAll(id);
   res.json(user(updated));
 });
 
@@ -170,6 +172,7 @@ usersRouter.post("/users/:id/password", ...adminOnly, async (req, res) => {
   const existing = await prisma.appUser.findUnique({ where: { userId: id } });
   if (!existing) throw new HttpError(404, "Account not found.");
   const updated = await prisma.appUser.update({ where: { userId: id }, data: await newPasswordData(newPassword, true) });
+  await sessionStore.revokeAll(id);
   res.json(user(updated));
 });
 

@@ -25,13 +25,15 @@ export interface SessionUser {
   mustChangePassword: boolean;
 }
 
-interface SessionClaims {
+export interface SessionClaims {
   userId: number;
   sessionVersion: number;
+  /** Per-device session secret (lib/session-store.ts); absent only on legacy tokens. */
+  sid?: string;
 }
 
-export function signSession(userId: number, sessionVersion: number): string {
-  return jwt.sign({ sv: sessionVersion }, config.jwtSecret, {
+export function signSession(userId: number, sessionVersion: number, sid?: string | null): string {
+  return jwt.sign(sid ? { sv: sessionVersion, sid } : { sv: sessionVersion }, config.jwtSecret, {
     algorithm: "HS256",
     subject: String(userId),
     expiresIn: `${config.sessionHours}h`,
@@ -47,7 +49,8 @@ export function readSession(token: string | undefined): SessionClaims | null {
     const userId = Number(payload.sub);
     const sessionVersion = Number(payload.sv ?? 0);
     if (!Number.isInteger(userId) || userId <= 0 || !Number.isInteger(sessionVersion)) return null;
-    return { userId, sessionVersion };
+    const sid = typeof payload.sid === "string" ? payload.sid : undefined;
+    return { userId, sessionVersion, ...(sid ? { sid } : {}) };
   } catch {
     return null;
   }
@@ -60,9 +63,9 @@ export const sessionCookieOptions: CookieOptions = {
   path: "/",
 };
 
-/** Sets the session cookie for the given account. */
-export function setSessionCookie(res: Response, userId: number, sessionVersion: number) {
-  res.cookie(config.sessionCookie, signSession(userId, sessionVersion), {
+/** Sets the session cookie for the given account and session (`sid` from sessionStore.create). */
+export function setSessionCookie(res: Response, userId: number, sessionVersion: number, sid: string | null) {
+  res.cookie(config.sessionCookie, signSession(userId, sessionVersion, sid), {
     ...sessionCookieOptions,
     maxAge: config.sessionHours * 60 * 60 * 1000,
   });

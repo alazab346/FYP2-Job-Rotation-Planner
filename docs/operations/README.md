@@ -13,4 +13,5 @@ implemented and tested locally unless a document says otherwise; **no staging or
 | [ROLLBACK.md](ROLLBACK.md) | Rollback per layer, protecting workforce history |
 | [MONITORING.md](MONITORING.md) | Logs, request ids, health, metrics, alerts, measured latencies |
 | [CI_CD.md](CI_CD.md) | CI jobs, approval-gated release workflow, branch protection |
+| [SESSIONS.md](SESSIONS.md) | Persistent per-device sessions, threat model, deployment sequence, rollback (migration 0012 applied to planner_test only) |
 | [BACKLOG.md](BACKLOG.md) | Residual risks and follow-ups by severity |

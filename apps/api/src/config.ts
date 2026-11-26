@@ -34,6 +34,8 @@ export interface AppConfig {
   logLevel: LogLevel;
   /** Bearer token for GET /api/metrics; null disables the endpoint. */
   metricsToken: string | null;
+  /** Requests per minute per signed-in user (or per IP without a session); 0 = off (only allowed outside production). */
+  apiRateLimitPerMinute: number;
   /** Start-up warnings to log (not fatal). */
   warnings: string[];
 }
@@ -102,6 +104,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const level = (env.LOG_LEVEL?.trim().toLowerCase() || (env.NODE_ENV === "test" ? "silent" : "info")) as LogLevel;
   if (!LOG_LEVELS.includes(level)) throw new Error(`LOG_LEVEL must be one of ${LOG_LEVELS.join(", ")} (got "${env.LOG_LEVEL}").`);
 
+  const rawLimit = env.API_RATE_LIMIT_PER_MINUTE?.trim();
+  const apiRateLimitPerMinute = rawLimit ? Number(rawLimit) : env.NODE_ENV === "test" ? 0 : 600;
+  if (!Number.isInteger(apiRateLimitPerMinute) || apiRateLimitPerMinute < 0 || apiRateLimitPerMinute > 100_000)
+    throw new Error(`API_RATE_LIMIT_PER_MINUTE must be a whole number from 0 to 100000 (got "${rawLimit}").`);
+  if (isProduction && apiRateLimitPerMinute < 60)
+    throw new Error("API_RATE_LIMIT_PER_MINUTE must be at least 60 in production (the web app makes several requests per page).");
+
   const metricsToken = env.METRICS_TOKEN?.trim() || null;
   if (metricsToken && (metricsToken.length < 24 || PLACEHOLDER.test(metricsToken)))
     throw new Error("METRICS_TOKEN must be a random value of at least 24 characters, or unset to disable /api/metrics.");
@@ -121,6 +130,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     selfRegistration,
     logLevel: level,
     metricsToken,
+    apiRateLimitPerMinute,
     warnings,
   };
 }
