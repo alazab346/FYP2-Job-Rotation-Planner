@@ -4,6 +4,7 @@
 // grants to `role_permission`. After that the Administrator edits the grants
 // on the Roles & permissions page.
 import { logger } from "./logger.js";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma.js";
 import type { RoleName } from "./session.js";
 
@@ -37,37 +38,39 @@ export const PERMISSION_KEYS = PERMISSIONS.map((p) => p.key) as PermissionKey[];
 /** Permissions the Administrator role can never lose, so nobody can be locked out. */
 export const LOCKED_FOR_ADMIN: PermissionKey[] = ["users.view", "users.manage", "roles.manage"];
 
-/** Writes the catalogue and, if no grants exist yet, the default grants. Safe to run on every start. */
-export async function ensurePermissions() {
-  await prisma.$transaction(
-    PERMISSIONS.map((p, i) =>
-      prisma.permission.upsert({
-        where: { permissionKey: p.key },
-        update: { category: p.category, description: p.description, sortOrder: i },
-        create: { permissionKey: p.key, category: p.category, description: p.description, sortOrder: i },
-      }),
-    ),
-  );
-  await prisma.permission.deleteMany({ where: { permissionKey: { notIn: PERMISSION_KEYS } } });
+/**
+ * Writes the catalogue and, if no grants exist yet, the default grants. Safe to run on every start. Runs in its own
+ * transaction, or inside the caller's (`tx`, used by the first-Administrator bootstrap).
+ */
+export async function ensurePermissions(tx?: Prisma.TransactionClient): Promise<void> {
+  if (!tx) return prisma.$transaction((t: Prisma.TransactionClient): Promise<void> => ensurePermissions(t));
+  const db = tx;
+  for (const [i, p] of PERMISSIONS.entries())
+    await db.permission.upsert({
+      where: { permissionKey: p.key },
+      update: { category: p.category, description: p.description, sortOrder: i },
+      create: { permissionKey: p.key, category: p.category, description: p.description, sortOrder: i },
+    });
+  await db.permission.deleteMany({ where: { permissionKey: { notIn: PERMISSION_KEYS } } });
 
-  const roles = await prisma.role.findMany();
+  const roles = await db.role.findMany();
   if (roles.length === 0) return; // database not seeded yet
 
-  if ((await prisma.rolePermission.count()) === 0) {
+  if ((await db.rolePermission.count()) === 0) {
     const data = roles.flatMap((role) =>
       PERMISSIONS.filter((p) => (p.roles as readonly string[]).includes(role.roleName)).map((p) => ({
         roleId: role.roleId,
         permissionKey: p.key,
       })),
     );
-    await prisma.rolePermission.createMany({ data });
+    await db.rolePermission.createMany({ data });
     logger.info("default permission grants created", { roles: roles.length });
   }
 
   // Re-apply the locked Administrator permissions in case they were removed directly in the database.
   const admin = roles.find((r) => r.roleName === "Administrator");
   if (admin) {
-    await prisma.rolePermission.createMany({
+    await db.rolePermission.createMany({
       data: LOCKED_FOR_ADMIN.map((permissionKey) => ({ roleId: admin.roleId, permissionKey })),
       skipDuplicates: true,
     });

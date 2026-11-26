@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { PeriodSelect } from "@/components/PeriodSelect";
 import { useAuth } from "@/auth/auth-context";
 import { authMode } from "@/api/auth";
+import { ApiError } from "@/api/http";
 import { useCompetencies, useEmployees, useOverview, usePlanningSettings, useProcesses, useProgress, useReportCoverage, useReportPlan } from "@/api/queries";
 import { useCan } from "@/auth/auth-context";
 import { clampPeriod, shiftPeriod, todayIso } from "@/lib/period";
@@ -57,7 +58,9 @@ export function PrintReportPage() {
   const can = useCan();
   const showExecution = authMode === "api" && can("dashboard.view");
   const overview = useOverview(period, showExecution);
-  const failed = coverage.error ?? plan.error ?? progress.error;
+  // Every source the sections read must have loaded; a refused or failed one is reported instead of rendering a partial
+  // report from missing data (the Administrator role, for example, has no competency or gap permissions).
+  const failed = coverage.error ?? plan.error ?? progress.error ?? competencies.error ?? employees.error ?? processes.error;
   const loading =
     employees.isPending ||
     processes.isPending ||
@@ -69,7 +72,7 @@ export function PrintReportPage() {
 
   // Section specs in report order; rebuilt only when data or the selection changes.
   const specs = useMemo<SectionSpec[]>(() => {
-    if (loading) return [];
+    if (loading || failed) return [];
     const activeEmployees = (employees.data ?? []).filter((e) => e.isActive).sort((a, b) => a.name.localeCompare(b.name));
     const activeProcesses = (processes.data ?? []).filter((p) => p.isActive).sort((a, b) => a.name.localeCompare(b.name));
     const asOf = todayIso();
@@ -88,7 +91,7 @@ export function PrintReportPage() {
           : { key: "execution", title: "Execution and reassessment", subtitle: "Execution figures are not available for this account or in demonstration mode." },
     };
     return SECTIONS.filter((s) => selected.has(s.key)).map((s) => all[s.key]());
-  }, [loading, employees.data, processes.data, competencies.data, coverage.data, plan.data, progress.data, overview.data, showExecution, period, selected]);
+  }, [loading, failed, employees.data, processes.data, competencies.data, coverage.data, plan.data, progress.data, overview.data, showExecution, period, selected]);
 
   const chosenLabels = SECTIONS.filter((s) => selected.has(s.key)).map((s) => s.label.replace(/ \(FR-\d+\)/, ""));
   const dates = { period, businessDate: settings.data?.businessDate ?? todayIso(), demonstrationMode: settings.data?.demonstrationMode ?? false, generatedAt };
@@ -141,6 +144,11 @@ export function PrintReportPage() {
         {failed ? (
           <p role="alert" className="py-24 text-center text-destructive">
             The report could not be prepared: {failed.message}
+            {failed instanceof ApiError && failed.status === 403 && (
+              <span className="mt-2 block text-muted-foreground">
+                The printable report includes competency levels and backup risk, which this role is not permitted to view.
+              </span>
+            )}
           </p>
         ) : loading || !pages ? (
           <div className="flex items-center justify-center gap-2 py-24 text-muted-foreground">

@@ -4,6 +4,7 @@ import express from "express";
 import { config } from "./config.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import { requestContext } from "./middleware/request-context.js";
+import { apiRateLimit } from "./middleware/rate-limit.js";
 import { sameOriginWrites } from "./middleware/same-origin.js";
 import { securityHeaders } from "./middleware/security-headers.js";
 import { authRouter } from "./routes/auth.js";
@@ -25,8 +26,8 @@ import { analyticsRouter } from "./routes/analytics.js";
 import { selfServiceRouter } from "./routes/self-service.js";
 import { passwordResetRouter } from "./routes/password-reset.js";
 
-/** `readinessCheck` is replaceable for tests; production uses the database check. */
-export function createApp({ readinessCheck }: { readinessCheck?: ReadinessCheck } = {}) {
+/** `readinessCheck` and `apiRateLimitPerMinute` are replaceable for tests; production uses the configured values. */
+export function createApp({ readinessCheck, apiRateLimitPerMinute }: { readinessCheck?: ReadinessCheck; apiRateLimitPerMinute?: number } = {}) {
   const app = express();
 
   app.disable("x-powered-by");
@@ -36,8 +37,10 @@ export function createApp({ readinessCheck }: { readinessCheck?: ReadinessCheck 
   app.use(securityHeaders({ production: config.isProduction }));
   // Only the web app may call the API with the session cookie.
   app.use(cors({ origin: config.webOrigin, credentials: true, exposedHeaders: ["X-Total-Count"] }));
-  app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
+  // Counted before the body is parsed, so a flood is refused cheaply.
+  app.use(apiRateLimit(apiRateLimitPerMinute));
+  app.use(express.json({ limit: "100kb" }));
   app.use(sameOriginWrites);
 
   app.get("/", (_req, res) => {

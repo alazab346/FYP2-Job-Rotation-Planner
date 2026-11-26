@@ -112,6 +112,9 @@ jobs:
         run: pnpm prisma migrate deploy
 
       - name: API tests (against the CI planner_test database; includes security, config and performance smoke tests)
+        env:
+          # Fails the run if the database-mode session tests are skipped (the CI database has migration 0012).
+          REQUIRE_SESSION_TESTS: "true"
         run: pnpm --filter api test
 
   secret-scan:

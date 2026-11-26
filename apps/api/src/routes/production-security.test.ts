@@ -193,3 +193,18 @@ describe("request ids and error hygiene", () => {
     expect(JSON.stringify(res.body)).not.toContain("My-Secret-Value");
   });
 });
+
+describe("per-user API rate limit", () => {
+  it("limits each signed-in user separately, does not count health checks, and answers 429 with Retry-After", async () => {
+    const limited = createApp({ apiRateLimitPerMinute: 5 });
+    const as = (token: string) => request(limited).get("/api/auth/me").set("Cookie", cookie(token));
+    for (let i = 0; i < 10; i++) expect((await request(limited).get("/api/health/live")).status).toBe(200);
+    const statuses: number[] = [];
+    for (let i = 0; i < 7; i++) statuses.push((await as(seed.viewerToken)).status);
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429, 429]);
+    const blocked = await as(seed.viewerToken);
+    expect(blocked.headers["retry-after"]).toMatch(/^\d+$/);
+    expect(blocked.body.error).toMatch(/Too many requests/);
+    expect((await as(seed.adminToken)).status).toBe(200); // another user has their own budget
+  });
+});

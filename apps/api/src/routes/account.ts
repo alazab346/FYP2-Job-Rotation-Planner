@@ -8,6 +8,7 @@ import { accountView, assertEmailFree, newPasswordData } from "../lib/accounts.j
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { loadSessionUser, setSessionCookie } from "../lib/session.js";
+import { sessionStore } from "../lib/session-store.js";
 import { passwordField, profileFields } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rate-limit.js";
@@ -55,7 +56,11 @@ accountRouter.post(
       where: { userId: existing.userId },
       data: await newPasswordData(newPassword, false),
     });
-    setSessionCookie(res, updated.userId, updated.sessionVersion);
+    // The raised session_version already invalidates every older token; the rows are revoked too, and this device
+    // gets a brand-new session.
+    await sessionStore.revokeAll(updated.userId);
+    const sid = await sessionStore.create(updated.userId);
+    setSessionCookie(res, updated.userId, updated.sessionVersion, sid);
     res.json(await loadSessionUser(updated.userId));
   },
 );

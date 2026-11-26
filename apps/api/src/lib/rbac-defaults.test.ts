@@ -4,9 +4,8 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
-import { cleanTestData, setupTestDatabase, testPrisma } from "../test-setup.js";
+import { cleanTestData, issueTestToken, setupTestDatabase, testPrisma } from "../test-setup.js";
 import { ensurePermissions, PERMISSION_KEYS } from "./permissions.js";
-import { signSession } from "./session.js";
 
 /** The approved policy (administrator, supervisor and employee), one entry per permission. */
 const POLICY: Record<string, string[]> = {
@@ -37,7 +36,7 @@ beforeEach(async () => {
   for (const role of Object.keys(POLICY)) {
     const r = await testPrisma.role.findFirstOrThrow({ where: { roleName: role } });
     const u = await testPrisma.appUser.create({ data: { roleId: r.roleId, loginIdentifier: `rbac-${role.toLowerCase()}`, passwordHash: "x", accountStatus: "active" } });
-    tokens[role] = signSession(u.userId, u.sessionVersion);
+    tokens[role] = await issueTestToken(u.userId, u.sessionVersion);
   }
 });
 afterAll(async () => {

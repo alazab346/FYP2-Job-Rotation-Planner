@@ -9,7 +9,9 @@ const ENV_DIR = '../../'
 /**
  * Production build safety (Phase 4A, docs/operations/SECURITY.md):
  *  - a production build in mock sign-in mode fails, unless the operator explicitly builds an offline demo
- *    (ALLOW_MOCK_BUILD=true), so mock authentication can never reach a real deployment by accident;
+ *    (ALLOW_MOCK_BUILD=true), so mock authentication can never reach a real deployment by accident. Such a demo build
+ *    is written to dist-offline-demo/ (never dist/, the folder that is deployed), refuses any other output folder named
+ *    dist, and fails scripts/check-web-bundle.mjs, so it cannot pass the release pipeline;
  *  - the mock demo password is injected only into mock-mode builds;
  *  - dist/_headers (understood by Cloudflare Pages and Netlify; other hosts: copy the values) carries the web app's
  *    security headers, with a Content Security Policy whose connect-src is the configured API origin only.
@@ -19,14 +21,17 @@ function securityBuild(mode: string, env: Record<string, string>): Plugin {
   return {
     name: 'jrp-security-build',
     apply: 'build',
-    configResolved() {
+    configResolved(resolved) {
+      if (mode === 'production' && mock && /(^|[\\/])dist[\\/]?$/.test(resolved.build.outDir))
+        throw new Error('An offline mock-mode demo build must not be written to a dist/ folder (it is the deployed folder). Use the default dist-offline-demo/.')
       if (mode === 'production' && mock && process.env.ALLOW_MOCK_BUILD !== 'true')
         throw new Error('Refusing to build for production with VITE_AUTH_MODE=mock (in-browser demo sign-in). Unset it, or set ALLOW_MOCK_BUILD=true for an offline demo build only.')
       if (mode === 'production' && !mock && !env.VITE_API_URL)
         throw new Error('VITE_API_URL must be set for a production build (the https:// URL of the API, ending in /api).')
     },
     generateBundle() {
-      const apiOrigin = env.VITE_API_URL ? new URL(env.VITE_API_URL).origin : "'self'"
+      // A mock (offline demo) build talks to no server at all.
+      const apiOrigin = mock ? "" : env.VITE_API_URL ? new URL(env.VITE_API_URL).origin : "'self'"
       const csp = [
         "default-src 'self'",
         "script-src 'self'",
@@ -38,7 +43,7 @@ function securityBuild(mode: string, env: Record<string, string>): Plugin {
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "img-src 'self' data:",
         "font-src 'self' data: https://fonts.gstatic.com",
-        `connect-src 'self' ${apiOrigin}`,
+        `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
@@ -82,6 +87,8 @@ export default defineConfig(({ mode }) => {
     build: {
       // Never publish source maps: they would expose the full source and comments of the deployed app.
       sourcemap: false,
+      // An explicitly allowed offline mock demo never lands in the deployed dist/ folder.
+      ...(mode === 'production' && mock ? { outDir: 'dist-offline-demo', emptyOutDir: true } : {}),
     },
   }
 })

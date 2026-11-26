@@ -6,7 +6,9 @@ import { config, selfRegistrationAllowed } from "../config.js";
 import { HttpError } from "../lib/http-error.js";
 import { recordAuthFailure } from "../lib/metrics.js";
 import { prisma } from "../lib/prisma.js";
-import { loadSessionUser, sessionCookieOptions, setSessionCookie } from "../lib/session.js";
+import { loadSessionUser, readSession, sessionCookieOptions, setSessionCookie } from "../lib/session.js";
+import { sessionStore } from "../lib/session-store.js";
+import { logger } from "../lib/logger.js";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rate-limit.js";
 
@@ -39,12 +41,30 @@ authRouter.post("/auth/login", rateLimit({ max: 10, windowMs: 15 * 60_000 }), as
   const sessionUser = await loadSessionUser(user.userId);
   if (!sessionUser) throw new HttpError(401, INVALID);
 
-  setSessionCookie(res, user.userId, user.sessionVersion);
+  // A fresh session for every sign-in (no session fixation). A session this browser still had is ended first.
+  const previous = readSession(req.cookies?.[config.sessionCookie]);
+  if (previous?.sid) await sessionStore.revoke(previous.sid).catch(() => 0);
+  const sid = await sessionStore.create(user.userId); // a database error fails the sign-in: no cookie is set
+  setSessionCookie(res, user.userId, user.sessionVersion, sid);
   res.json(sessionUser);
 });
 
-authRouter.post("/auth/logout", (_req, res) => {
+/**
+ * POST /api/auth/logout: ends THIS device's session on the server (other devices stay signed in) and clears the
+ * cookie. Idempotent: an unknown, expired or already revoked session still answers 204. If the server cannot record
+ * the revocation, it says so (503) instead of pretending the session ended; the cookie is cleared either way.
+ */
+authRouter.post("/auth/logout", async (req, res) => {
+  const claims = readSession(req.cookies?.[config.sessionCookie]);
   res.clearCookie(config.sessionCookie, sessionCookieOptions);
+  if (claims?.sid) {
+    try {
+      await sessionStore.revoke(claims.sid);
+    } catch (e) {
+      logger.error("session revocation failed at logout", { requestId: req.id, userId: claims.userId, reason: e instanceof Error ? e.message : "unknown" });
+      throw new HttpError(503, "You are signed out in this browser, but the server could not end the session. Sign in and out again, or change your password.");
+    }
+  }
   res.status(204).end();
 });
 

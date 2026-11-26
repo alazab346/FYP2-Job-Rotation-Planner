@@ -2,9 +2,19 @@
 // Uses the isolated planner_test database — vitest.config.ts sets DATABASE_URL
 // before this module loads, so the shared Prisma client connects to planner_test.
 import { execSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { signSession } from "./lib/session.js";
+import { sessionStore } from "./lib/session-store.js";
+
+/**
+ * A session token for tests: backed by a real user_session row once migration 0012 is applied (database mode), a
+ * legacy token without a session before that.
+ */
+export async function issueTestToken(userId: number, sessionVersion: number): Promise<string> {
+  return signSession(userId, sessionVersion, await sessionStore.create(userId));
+}
 
 const REPO_ROOT = resolve(import.meta.dirname, "..", "..", "..");
 
@@ -26,8 +36,22 @@ const TEST_DATABASE_URL = ensureTestDatabase();
 /** Shared Prisma client pointing at the test database. */
 export const testPrisma = new PrismaClient();
 
-/** Apply all migrations to the test database. */
+/**
+ * Apply all migrations to the test database. Every test file calls this in its beforeAll hook; spawning
+ * `prisma migrate deploy` (a pnpm and Prisma start-up of several seconds) 20+ times made a slow or busy machine exceed
+ * the 30 s hook timeout (observed once, a pure resource-contention failure: the same file passed alone). When every
+ * migration folder is already recorded as finished, the spawn is skipped: a cheap query decides, and a missing or
+ * partial migration still triggers the real deploy.
+ */
 export async function setupTestDatabase() {
+  const wanted = readdirSync(resolve(REPO_ROOT, "prisma", "migrations"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  try {
+    const done = await testPrisma.$queryRaw<{ migration_name: string }[]>`SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
+    const have = new Set(done.map((r) => r.migration_name));
+    if (wanted.every((m) => have.has(m))) return;
+  } catch {
+    // no migrations table yet: deploy below
+  }
   execSync("pnpm prisma migrate deploy", {
     cwd: REPO_ROOT,
     env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
@@ -144,9 +168,9 @@ export async function seedTestData() {
     admin, viewer, noPerms,
     dept, process1, process2, inactiveProcess,
     employee1, employee2, inactiveEmployee,
-    adminToken: signSession(admin.userId, admin.sessionVersion),
-    viewerToken: signSession(viewer.userId, viewer.sessionVersion),
-    noPermsToken: signSession(noPerms.userId, noPerms.sessionVersion),
+    adminToken: await issueTestToken(admin.userId, admin.sessionVersion),
+    viewerToken: await issueTestToken(viewer.userId, viewer.sessionVersion),
+    noPermsToken: await issueTestToken(noPerms.userId, noPerms.sessionVersion),
   };
 }
 
