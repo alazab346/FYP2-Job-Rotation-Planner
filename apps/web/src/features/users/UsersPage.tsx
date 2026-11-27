@@ -207,9 +207,9 @@ export function UsersPage() {
           }}
         />
       )}
-      <ResetPasswordDialog key={resetting?.userId ?? 0} account={resetting} onOpenChange={(open) => !open && setResetting(null)} />
+      <ResetPasswordDialog key={`reset-${resetting?.userId ?? 0}`} account={resetting} onOpenChange={(open) => !open && setResetting(null)} />
       <UserDialog
-        key={dialog.version}
+        key={`edit-${dialog.version}`}
         open={dialog.open}
         onOpenChange={dialog.setOpen}
         editing={dialog.editing}
