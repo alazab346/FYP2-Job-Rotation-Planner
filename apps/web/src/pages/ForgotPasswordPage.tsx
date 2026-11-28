@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Link, useLocation, useNavigate } from "react-router";
-import { ArrowLeft, LoaderCircle, MailWarning, Send } from "lucide-react";
+import { useLocation, useNavigate } from "react-router";
+import { LoaderCircle, MailWarning, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/FormField";
 import { BrandLockup } from "@/components/layout/BrandLockup";
+import { AuthBackLink, AuthHeading } from "@/components/auth-ui";
 import { requestPasswordReset } from "@/api/password-reset";
 import { useAuthOptions } from "@/api/queries";
 import { loadRecovery, recoveryAfterRequest, recoveryEmailSchema, recoveryLoginIdSchema, saveRecovery } from "@/lib/password-recovery";
@@ -53,10 +54,10 @@ export function ForgotPasswordPage() {
         <BrandLockup tone="dark" />
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl font-bold">Forgot your password?</CardTitle>
+            <AuthHeading>Forgot your password?</AuthHeading>
             <CardDescription>
-              Enter your Login ID and the email address registered on your account. We'll send a six-digit verification code
-              to that registered address.
+              Enter your Login ID and the email address registered on your account. If they match, a six-digit verification
+              code will be sent to that registered address.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -77,6 +78,7 @@ export function ForgotPasswordPage() {
                   autoFocus={!initial.loginIdentifier}
                   disabled={unavailable}
                   aria-invalid={!!errors.loginIdentifier}
+                  aria-describedby={errors.loginIdentifier ? "forgot-login-error" : undefined}
                   {...form.register("loginIdentifier")}
                 />
               </FormField>
@@ -88,6 +90,7 @@ export function ForgotPasswordPage() {
                   autoFocus={!!initial.loginIdentifier}
                   disabled={unavailable}
                   aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? "forgot-email-error" : undefined}
                   {...form.register("email")}
                 />
               </FormField>
@@ -101,10 +104,7 @@ export function ForgotPasswordPage() {
                 Send verification code
               </Button>
             </form>
-            <Link to="/login" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="size-4" />
-              Back to sign in
-            </Link>
+            <AuthBackLink />
           </CardContent>
         </Card>
       </div>

@@ -20,7 +20,7 @@ export function FormField({
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
-        <p className="text-xs text-destructive" role="alert">
+        <p id={`${htmlFor}-error`} className="text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : (

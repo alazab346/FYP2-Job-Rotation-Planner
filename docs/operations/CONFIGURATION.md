@@ -28,7 +28,6 @@ missing or unsafe value. Templates: [`deploy/env/api.staging.env.example`](../..
 |---|---|---|
 | `VITE_API_URL` | yes for production builds | `https://<api-host>/api`; also sets the CSP `connect-src` |
 | `VITE_AUTH_MODE` | no | `mock` only for development; production builds refuse it (`ALLOW_MOCK_BUILD=true` for an offline demo only) |
-| `VITE_SHOW_DEMO_ACCOUNTS` | no | `true` lists the synthetic demo accounts on the sign-in page of a demonstration build |
 
 ## Origins, domains and the session cookie
 

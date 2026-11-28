@@ -332,6 +332,8 @@ export interface UserCreateInput extends ProfileInput {
 export interface UserUpdateInput extends ProfileInput {
   roleId: number;
   employeeId: number | null;
+  /** Present only when the Login ID is being changed. */
+  loginIdentifier?: string;
 }
 
 function checkLoginIdentifier(loginIdentifier: string): string | null {
@@ -378,10 +380,18 @@ export function createUser(input: UserCreateInput): Promise<AppUser> {
   return respond(user);
 }
 
-/** PATCH /api/users/:id (Administrator): change role and linked employee */
-export function updateUser(id: number, input: UserUpdateInput, actingUserId: number): Promise<AppUser> {
+/** PATCH /api/users/:id (Administrator): change role and linked employee; optionally rename the Login ID */
+export function updateUser(id: number, input: UserUpdateInput, actingUserId: number): Promise<AppUser & { loginIdChanged?: boolean; sessionEnded?: boolean }> {
   const user = users.find((u) => u.userId === id);
   if (!user) return fail("Account not found.");
+  const newLoginId = input.loginIdentifier?.trim().toLowerCase();
+  const renaming = newLoginId !== undefined && newLoginId !== user.loginIdentifier;
+  if (renaming) {
+    const actor = users.find((u) => u.userId === actingUserId);
+    if (actor?.roleId !== ADMIN_ROLE_ID) return fail("Only an Administrator can change a login ID.");
+    if (!LOGIN_ID_PATTERN.test(newLoginId)) return fail("Login ID must be 3–30 characters: a–z, 0–9, dot, dash or underscore.");
+    if (users.some((u) => u.userId !== id && u.loginIdentifier.toLowerCase() === newLoginId)) return fail("This login ID is already taken.");
+  }
   if (input.roleId === EMPLOYEE_ROLE_ID && input.employeeId === null)
     return fail("An Employee account must be linked to an employee record.");
   if (input.employeeId !== null) {
@@ -395,6 +405,10 @@ export function updateUser(id: number, input: UserUpdateInput, actingUserId: num
   }
   user.roleId = input.roleId;
   linkEmployee(id, input.employeeId);
+  if (renaming) {
+    user.loginIdentifier = newLoginId;
+    return respond({ ...user, loginIdChanged: true, sessionEnded: id === actingUserId });
+  }
   return respond(user);
 }
 

@@ -7,7 +7,9 @@ import bcrypt from "bcrypt";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { accountView, assertEmailFree, newPasswordData, SALT_ROUNDS } from "../lib/accounts.js";
-import { selfRegistrationAllowed } from "../config.js";
+import { config, selfRegistrationAllowed } from "../config.js";
+import { logger } from "../lib/logger.js";
+import { sessionCookieOptions } from "../lib/session.js";
 import { sessionStore } from "../lib/session-store.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
@@ -108,13 +110,40 @@ usersRouter.post("/users", ...adminOnly, async (req, res) => {
   res.status(201).json(user(created));
 });
 
-const updateInput = z.object({ roleId: z.number().int().positive(), employeeId: employeeLink, ...profileFields });
+/**
+ * loginIdentifier is optional: omitted or unchanged means "do not rename". Only an Administrator may rename (checked in
+ * the handler, on the server, whatever the form shows). Same rules and normalisation as account creation.
+ */
+const updateInput = z.object({
+  roleId: z.number().int().positive(),
+  employeeId: employeeLink,
+  loginIdentifier: loginIdentifierField.optional(),
+  ...profileFields,
+});
+
+const LOGIN_TAKEN = "This login ID is already taken.";
+
+/** True when a unique-constraint violation (Prisma P2002) hit the login ID: two edits raced for the same name. */
+const isLoginIdCollision = (e: unknown) =>
+  typeof e === "object" && e !== null && (e as { code?: unknown }).code === "P2002" && JSON.stringify((e as { meta?: unknown }).meta ?? {}).includes("login_identifier");
 
 usersRouter.patch("/users/:id", ...adminOnly, async (req, res) => {
   const id = idParam(req.params.id);
   const input = updateInput.parse(req.body);
   const existing = await prisma.appUser.findUnique({ where: { userId: id } });
   if (!existing) throw new HttpError(404, "Account not found.");
+
+  // Renaming the Login ID (an explicit, separate action): Administrator role required here, in addition to users.manage,
+  // so granting users.manage to another role can never give it the power to rename accounts. The account is identified
+  // by the id in the URL; nothing in the body can point the change at another account.
+  const newLoginId = input.loginIdentifier !== undefined && input.loginIdentifier !== existing.loginIdentifier ? input.loginIdentifier : null;
+  if (newLoginId !== null) {
+    if (req.user!.role !== "Administrator") throw new HttpError(403, "Only an Administrator can change a login ID.");
+    // Case-insensitive: "Planner.One" and "planner.one" are the same name for sign-in.
+    const clash = await prisma.appUser.findFirst({ where: { loginIdentifier: { equals: newLoginId, mode: "insensitive" }, NOT: { userId: id } }, select: { userId: true } });
+    if (clash) throw new HttpError(409, LOGIN_TAKEN);
+  }
+
   if (!(await prisma.role.findUnique({ where: { roleId: input.roleId } }))) throw new HttpError(400, "Role not found.");
   if (input.roleId === (await roleIdFor("Employee")) && input.employeeId === null)
     throw new HttpError(400, "An Employee account must be linked to an employee record.");
@@ -128,15 +157,42 @@ usersRouter.patch("/users/:id", ...adminOnly, async (req, res) => {
       throw new HttpError(409, "At least one active Administrator is required.");
   }
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const u = await tx.appUser.update({
-      where: { userId: id },
-      data: { roleId: input.roleId, fullName: input.fullName, email: input.email, phone: input.phone },
+  let updated;
+  try {
+    updated = await prisma.$transaction(async (tx) => {
+      const u = await tx.appUser.update({
+        where: { userId: id },
+        data: {
+          roleId: input.roleId,
+          fullName: input.fullName,
+          email: input.email,
+          phone: input.phone,
+          // Same row, same user id (every plan, decision and assessment keeps pointing at it); password hash, role
+          // and links are not touched by a rename. Session policy: raising the session version signs the account out
+          // everywhere, so the old name's sessions cannot linger.
+          ...(newLoginId !== null ? { loginIdentifier: newLoginId, sessionVersion: { increment: 1 } } : {}),
+        },
+      });
+      await linkEmployee(tx, id, input.employeeId);
+      // Recovery codes were issued for the old name; cancel any that are still open.
+      if (newLoginId !== null) await tx.passwordResetToken.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: new Date() } });
+      return u;
     });
-    await linkEmployee(tx, id, input.employeeId);
-    return u;
-  });
-  res.json(user(updated));
+  } catch (e) {
+    // Two edits racing for the same name: the unique index decides, the loser gets the normal "taken" answer.
+    if (isLoginIdCollision(e)) throw new HttpError(409, LOGIN_TAKEN);
+    throw e;
+  }
+
+  if (newLoginId === null) return res.json(user(updated));
+
+  await sessionStore.revokeAll(id); // persistent sessions on every device of that account only
+  logger.info("login id changed", { actorUserId: req.user!.userId, userId: id });
+  const ownAccount = id === req.user!.userId;
+  // An Administrator renaming their own account is signed out too (their cookie names the old session): the answer says
+  // so and the cookie is cleared, so the browser shows the sign-in page with a clear message instead of a half-valid state.
+  if (ownAccount) res.clearCookie(config.sessionCookie, sessionCookieOptions);
+  res.json({ ...user(updated), loginIdChanged: true, sessionEnded: ownAccount });
 });
 
 usersRouter.patch("/users/:id/status", ...adminOnly, async (req, res) => {

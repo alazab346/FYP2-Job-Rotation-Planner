@@ -6,6 +6,13 @@ import { apiRequest } from "./http";
 import * as mock from "./mock/server";
 import type { RegistrationInput, UserCreateInput, UserUpdateInput } from "./mock/server";
 
+/** An updated account; the extra flags are present only when the Login ID was changed. */
+export type UpdatedUser = AppUser & {
+  loginIdChanged?: boolean;
+  /** The caller renamed their own account: their session ended and they must sign in again. */
+  sessionEnded?: boolean;
+};
+
 const real = authMode === "api";
 
 export const getRoles = () => (real ? apiRequest<Role[]>("/roles") : mock.getRoles());
@@ -15,8 +22,8 @@ export const createUser = (input: UserCreateInput) =>
   real ? apiRequest<AppUser>("/users", { method: "POST", body: input }) : mock.createUser(input);
 
 /** The server takes the acting user from the session; `actingUserId` is only used by the mock. */
-export const updateUser = (id: number, input: UserUpdateInput, actingUserId: number) =>
-  real ? apiRequest<AppUser>(`/users/${id}`, { method: "PATCH", body: input }) : mock.updateUser(id, input, actingUserId);
+export const updateUser = (id: number, input: UserUpdateInput, actingUserId: number): Promise<UpdatedUser> =>
+  real ? apiRequest<UpdatedUser>(`/users/${id}`, { method: "PATCH", body: input }) : mock.updateUser(id, input, actingUserId);
 
 export const setUserActive = (id: number, isActive: boolean, actingUserId: number) =>
   real

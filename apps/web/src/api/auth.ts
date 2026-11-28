@@ -7,10 +7,11 @@ import { login as mockLogin } from "./mock/server";
 export const authMode: "api" | "mock" = import.meta.env.VITE_AUTH_MODE === "mock" ? "mock" : "api";
 
 /**
- * Whether the sign-in page lists the synthetic demo accounts: always in development and mock mode, and in a production
- * build only when VITE_SHOW_DEMO_ACCOUNTS=true (an academic demonstration build). A real deployment never advertises them.
+ * Whether the sign-in page lists demo accounts: only in the offline mock build (VITE_AUTH_MODE=mock), whose accounts live
+ * in the browser. Never when signing in through the API: real Login IDs can be renamed by an Administrator, so a fixed
+ * list would go stale, and the sign-in page must not advertise real accounts.
  */
-export const showDemoAccounts = import.meta.env.DEV || authMode === "mock" || import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === "true";
+export const showDemoAccounts = authMode === "mock";
 
 /** Public sign-in options from the API (self-registration is off unless the server enables it). */
 export interface AuthOptions {

@@ -21,6 +21,8 @@ export interface RecoveryState {
 
 // ---------------------------------------------------------------- input rules (the server applies the same ones)
 export const LOGIN_ID_REQUIRED = "Please enter your Login ID before recovering your password.";
+/** Shown for a malformed email address (the API says the same). */
+export const EMAIL_INVALID = "Please enter a valid email address.";
 
 const isControl = (c: number) => c <= 0x1f || (c >= 0x7f && c <= 0x9f) || c === 0x2028 || c === 0x2029;
 export const hasControlCharacters = (s: string) => [...s].some((ch) => isControl(ch.codePointAt(0)!));
@@ -38,13 +40,13 @@ export const recoveryLoginIdSchema = z
 /** Email as stored: trimmed, lower case, standard syntax (. _ - + ' allowed), at most 254 characters, no control characters. */
 export const recoveryEmailSchema = z
   .string()
-  .max(400, "Enter a valid email address.")
-  .refine((s) => !hasControlCharacters(s), "Enter a valid email address.")
+  .max(400, EMAIL_INVALID)
+  .refine((s) => !hasControlCharacters(s), EMAIL_INVALID)
   .trim()
   .toLowerCase()
-  .min(1, "Enter your registered email address.")
-  .max(254, "Enter a valid email address.")
-  .email("Enter a valid email address.");
+  .min(1, "Please enter your registered email address.")
+  .max(254, EMAIL_INVALID)
+  .email(EMAIL_INVALID);
 
 /** The message to show when "Forgot password?" is chosen with this Login ID typed, or null when recovery may start. */
 export function loginIdProblem(raw: string): string | null {

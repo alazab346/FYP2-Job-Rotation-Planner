@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, Navigate, useNavigate } from "react-router";
-import { ArrowLeft, KeyRound, LoaderCircle, Save } from "lucide-react";
+import { Navigate, useNavigate } from "react-router";
+import { KeyRound, LoaderCircle, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { FormField } from "@/components/FormField";
 import { BrandLockup } from "@/components/layout/BrandLockup";
+import { AuthBackLink, AuthHeading, AuthLink } from "@/components/auth-ui";
 import { ApiError } from "@/api/http";
 import { resetPasswordWithToken } from "@/api/password-reset";
 import { newPasswordSchema, type NewPasswordValues } from "@/features/users/schemas";
@@ -68,10 +69,10 @@ function ResetForm({ loginIdentifier, token }: { loginIdentifier: string; token:
         <BrandLockup tone="dark" />
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl font-bold">
+            <AuthHeading className="flex items-center gap-2">
               <KeyRound className="size-5" aria-hidden />
               Choose a new password
-            </CardTitle>
+            </AuthHeading>
             <CardDescription>
               For Login ID <span className="font-medium text-foreground" data-testid="reset-login-id">{loginIdentifier}</span>. After
               this you are signed out on every device, and you sign in again with the new password.
@@ -89,9 +90,9 @@ function ResetForm({ loginIdentifier, token }: { loginIdentifier: string; token:
                 <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger" data-testid="reset-error">
                   {error}{" "}
                   {grantGone && (
-                    <Link to="/forgot-password/verify" className="font-medium underline">
+                    <AuthLink to="/forgot-password/verify" className="underline">
                       Request a new code
-                    </Link>
+                    </AuthLink>
                   )}
                 </p>
               )}
@@ -100,10 +101,7 @@ function ResetForm({ loginIdentifier, token }: { loginIdentifier: string; token:
                 Reset password
               </Button>
             </form>
-            <Link to="/login" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="size-4" />
-              Back to sign in
-            </Link>
+            <AuthBackLink />
           </CardContent>
         </Card>
       </div>
