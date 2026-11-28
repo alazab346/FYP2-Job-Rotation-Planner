@@ -188,6 +188,61 @@ describe("input validation", () => {
       expect((await request(app).post("/api/auth/forgot-password").send(body)).status, JSON.stringify(body)).toBe(400);
   });
 
+  it("a malformed email is refused with the exact message, nothing is stored or sent", async () => {
+    for (const bad of ["incorrect-email", "no-at-sign.example", "a@b", "two@@example.test", "spaces in@example.test", "x@example..test"]) {
+      const res = await ask(ACC.supervisor.id, bad);
+      expect(res.status, bad).toBe(400);
+      expect(JSON.stringify(res.body), bad).toContain("Please enter a valid email address.");
+    }
+    await settle();
+    expect(sent.calls).toHaveLength(0);
+    expect(await testPrisma.passwordResetToken.count()).toBe(0);
+  });
+
+  it("a well-formed email that is not registered to the Login ID is NOT told apart from a matching one: same status, body and shape, and no code is sent", async () => {
+    const match = await ask(ACC.supervisor.id, ACC.supervisor.email);
+    await settle();
+    expect(sent.calls).toHaveLength(1);
+    sent.calls.length = 0;
+    resetRecoveryState();
+    for (const [id, email] of [
+      [ACC.supervisor.id, "someone@example.com"], // valid syntax, nobody's address
+      [ACC.supervisor.id, ACC.admin.email], // another account's registered address
+      ["no-such-user", ACC.supervisor.email], // unknown Login ID
+    ] as const) {
+      resetRecoveryState();
+      const res = await ask(id, email);
+      expect(res.status, email).toBe(match.status);
+      expect(res.body, email).toEqual(match.body);
+      expect(Object.keys(res.headers).filter((h) => /^x-|set-cookie|location/i.test(h)).sort()).toEqual(Object.keys(match.headers).filter((h) => /^x-|set-cookie|location/i.test(h)).sort());
+    }
+    await settle();
+    expect(sent.calls).toHaveLength(0); // never an OTP for a pair that does not belong together, and never to the typed address
+  });
+
+  it("the public answer never claims that an email was sent", async () => {
+    for (const [id, email] of [[ACC.supervisor.id, ACC.supervisor.email], [ACC.supervisor.id, "someone@example.com"]] as const) {
+      resetRecoveryState();
+      const res = await ask(id, email);
+      expect(res.body.message).toBe("If these details match a registered account, a verification code will be sent to the registered email address.");
+      expect(res.body.message).not.toMatch(/has been sent|was sent|we sent|sent to you/i);
+    }
+  });
+
+  it("the SMTP sender address is never used as a recipient, and only registered addresses ever receive mail", async () => {
+    const sender = (process.env.SMTP_USER ?? "").toLowerCase();
+    for (const [id, email] of [[ACC.supervisor.id, ACC.supervisor.email], [ACC.admin.id, ACC.admin.email], [ACC.supervisor.id, "someone@example.com"], [ACC.supervisor.id, "smtp-sender@mail.example.test"]] as const) {
+      resetRecoveryState();
+      await ask(id, email);
+    }
+    await settle();
+    const registered = Object.values(ACC).map((a) => a.email).filter(Boolean);
+    for (const c of sent.calls) {
+      expect(registered).toContain(c.to);
+      if (sender) expect(c.to).not.toBe(sender);
+    }
+  });
+
   it("16: legitimate email characters (. _ - + ' and sub-domains) are accepted", async () => {
     const email = "first.last+recovery_tag-1@mail.sub.example.test";
     await testPrisma.appUser.update({ where: { userId: emp01.userId }, data: { email } });
@@ -349,3 +404,134 @@ describe("the code", () => {
   });
 });
 
+
+describe("the reset authorization and the reset", () => {
+  it("31: changes the password (bcrypt), old fails, new works, no automatic sign-in", async () => {
+    const grant = await grantFor(ACC.supervisor);
+    const res = await reset(grant, "N3w-Passw0rd-2026");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ message: "Your password has been successfully reset. Please sign in using your new password." });
+    expect(res.headers["set-cookie"]).toBeUndefined();
+    const user = await testPrisma.appUser.findUniqueOrThrow({ where: { userId: seed.viewer.userId } });
+    expect(user.passwordHash).toMatch(/^\$2[aby]\$10\$/);
+    expect(await bcrypt.compare("N3w-Passw0rd-2026", user.passwordHash)).toBe(true);
+    expect((await login(ACC.supervisor.id, "TestPass1")).status).toBe(401);
+    expect((await login(ACC.supervisor.id, "N3w-Passw0rd-2026")).status).toBe(200);
+  });
+
+  it("31: the password rules apply, and the current password cannot be reused; the authorization survives those refusals", async () => {
+    const grant = await grantFor(ACC.supervisor);
+    for (const weak of ["short1", "no-digits-here", "12345678", "x".repeat(73) + "1"]) expect((await reset(grant, weak)).status, weak).toBe(400);
+    const same = await reset(grant, "TestPass1");
+    expect(same.status).toBe(400);
+    expect(same.body.error).toBe("Choose a new password that is different from your current password.");
+    expect((await reset(grant, "Valid-Passw0rd")).status).toBe(200);
+  });
+
+  it("28: the authorization is single-use", async () => {
+    const grant = await grantFor(ACC.supervisor);
+    expect((await reset(grant, "First-Passw0rd")).status).toBe(200);
+    const again = await reset(grant, "Second-Passw0rd");
+    expect(again.status).toBe(400);
+    expect(again.body).toEqual({ error: GRANT_INVALID });
+    expect((await login(ACC.supervisor.id, "First-Passw0rd")).status).toBe(200);
+  });
+
+  it("28: the authorization is short-lived (10 minutes)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const grant = await grantFor(ACC.supervisor);
+    vi.advanceTimersByTime(10 * 60_000);
+    expect((await reset(grant)).status).toBe(400);
+    expect((await login(ACC.supervisor.id, "TestPass1")).status).toBe(200);
+  });
+
+  it("unknown, malformed or code-shaped authorizations are refused", async () => {
+    const code = await codeFor(ACC.supervisor);
+    for (const bad of ["x".repeat(43), "short", code, "", "A".repeat(44)]) expect((await reset(bad)).status, bad).toBe(400);
+    expect((await login(ACC.supervisor.id, "TestPass1")).status).toBe(200);
+  });
+
+  it("27: client-supplied user id, Login ID or email cannot redirect the reset to another account", async () => {
+    const grant = await grantFor(ACC.supervisor);
+    const adminBefore = await testPrisma.appUser.findUniqueOrThrow({ where: { userId: seed.admin.userId } });
+    const res = await reset(grant, "Redirect-Passw0rd", { userId: seed.admin.userId, loginIdentifier: ACC.admin.id, email: ACC.admin.email });
+    expect(res.status).toBe(200);
+    const adminAfter = await testPrisma.appUser.findUniqueOrThrow({ where: { userId: seed.admin.userId } });
+    expect(adminAfter.passwordHash).toBe(adminBefore.passwordHash);
+    expect(adminAfter.sessionVersion).toBe(adminBefore.sessionVersion);
+    expect((await login(ACC.supervisor.id, "Redirect-Passw0rd")).status).toBe(200);
+    expect((await login(ACC.admin.id, "Redirect-Passw0rd")).status).toBe(401);
+  });
+
+  it("29 & 30: every session of that account ends; other accounts' sessions stay valid", async () => {
+    const me = (t: string) => request(app).get("/api/auth/me").set("Cookie", `jrp_session=${t}`);
+    const grant = await grantFor(ACC.emp01);
+    expect((await me(emp01Token)).status).toBe(200);
+    expect((await reset(grant)).status).toBe(200);
+    expect((await me(emp01Token)).status).toBe(401);
+    expect(await testPrisma.userSession.count({ where: { userId: emp01.userId, revokedAt: null } })).toBe(0);
+    for (const t of [seed.adminToken, seed.viewerToken, seed.noPermsToken]) expect((await me(t)).status).toBe(200);
+  });
+
+  it("Employee 01 cannot reset Employee 02 (and vice versa): each reset changes exactly one account", async () => {
+    const before = await testPrisma.appUser.findMany({ orderBy: { userId: "asc" }, select: { userId: true, passwordHash: true } });
+    const g1 = await grantFor(ACC.emp01);
+    expect((await reset(g1, "Emp01-Passw0rd")).status).toBe(200);
+    const g2 = await grantFor(ACC.emp02);
+    expect((await reset(g2, "Emp02-Passw0rd")).status).toBe(200);
+    const after = await testPrisma.appUser.findMany({ orderBy: { userId: "asc" }, select: { userId: true, passwordHash: true } });
+    const changed = after.filter((a) => a.passwordHash !== before.find((b) => b.userId === a.userId)!.passwordHash).map((a) => a.userId);
+    expect(changed.sort()).toEqual([emp01.userId, emp02.userId].sort());
+    expect((await login(ACC.emp01.id, "Emp01-Passw0rd")).status).toBe(200);
+    expect((await login(ACC.emp02.id, "Emp02-Passw0rd")).status).toBe(200);
+    expect((await login(ACC.emp01.id, "Emp02-Passw0rd")).status).toBe(401);
+    expect(noEmail.userId).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["admin", "Administrator"],
+    ["supervisor", "Supervisor"],
+    ["employee", "Employee"],
+  ] as const)("40: %s resets only their own password; role, permissions and authorization boundaries are unchanged", async (key, role) => {
+    const a = ACC[key];
+    const meBefore = (await request(app).get("/api/auth/me").set("Cookie", `jrp_session=${{ admin: seed.adminToken, supervisor: seed.viewerToken, employee: seed.noPermsToken }[key]}`)).body;
+    const rows = await testPrisma.appUser.findMany({ orderBy: { userId: "asc" }, select: { userId: true, roleId: true, passwordHash: true, email: true, loginIdentifier: true } });
+    const grantsBefore = await testPrisma.rolePermission.findMany({ orderBy: [{ roleId: "asc" }, { permissionKey: "asc" }] });
+    expect((await reset(await grantFor(a), "Own-Passw0rd-1")).status).toBe(200);
+    const signIn = await login(a.id, "Own-Passw0rd-1");
+    expect(signIn.status).toBe(200);
+    expect(signIn.body.role).toBe(role);
+    expect(signIn.body.permissions).toEqual(meBefore.permissions);
+    const cookie = String(signIn.headers["set-cookie"]).split(";")[0];
+    // settings.manage: Administrator only in the test grants; settings.view: Administrator and Supervisor.
+    const write = await request(app).patch("/api/constraint-rules/999999").set("Cookie", cookie).send({});
+    const read = await request(app).get("/api/constraint-rules").set("Cookie", cookie);
+    expect(read.status).toBe(role === "Employee" ? 403 : 200);
+    expect(write.status === 403).toBe(role !== "Administrator");
+    for (const r of await testPrisma.appUser.findMany({ select: { userId: true, roleId: true, passwordHash: true, email: true, loginIdentifier: true } })) {
+      const b = rows.find((x) => x.userId === r.userId)!;
+      expect(r.roleId).toBe(b.roleId);
+      expect(r.email).toBe(b.email);
+      if (r.loginIdentifier !== a.id) expect(r.passwordHash).toBe(b.passwordHash);
+    }
+    expect(await testPrisma.rolePermission.findMany({ orderBy: [{ roleId: "asc" }, { permissionKey: "asc" }] })).toEqual(grantsBefore);
+  });
+});
+
+describe("the email", () => {
+  it("has a clear subject, the code, the 5-minute expiry and a do-not-share notice", () => {
+    const m = passwordResetCodeEmail("Test User", "042517", 5);
+    expect(m.subject).toBe("Your Job Rotation Planner password reset code");
+    for (const body of [m.text, m.html]) {
+      expect(body).toMatch(/5 minutes/);
+      expect(body).toMatch(/never share this code/i);
+    }
+    expect(m.text).toContain("042517");
+    expect(m.html.replace(/<[^>]+>/g, "")).toContain("042517");
+  });
+  it("escapes the account name in the HTML (no markup injection)", () => {
+    const m = passwordResetCodeEmail('<img src=x onerror="alert(1)">', "042517", 5);
+    expect(m.html).not.toContain("<img src=x");
+    expect(m.html).toContain("&lt;img");
+  });
+});

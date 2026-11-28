@@ -54,14 +54,14 @@ export const recoveryLoginIdField = z
  * injection is impossible even though the typed address is never used as a recipient).
  */
 export const recoveryEmailField = z
-  .string({ error: "Enter your registered email address." })
-  .max(400, "Enter a valid email address.")
-  .refine(noControl, "Enter a valid email address.")
+  .string({ error: "Please enter your registered email address." })
+  .max(400, "Please enter a valid email address.")
+  .refine(noControl, "Please enter a valid email address.")
   .trim()
   .toLowerCase()
-  .min(1, "Enter your registered email address.")
-  .max(254, "Enter a valid email address.")
-  .email("Enter a valid email address.");
+  .min(1, "Please enter your registered email address.")
+  .max(254, "Please enter a valid email address.")
+  .email("Please enter a valid email address.");
 
 const codeField = z.string({ error: "Enter the six-digit code." }).trim().regex(/^\d{6}$/, "Enter the six-digit code.");
 const resetTokenField = z.string({ error: "Your verification has expired. Request a new code." }).regex(RESET_GRANT_PATTERN, "Your verification has expired. Request a new code.");
@@ -72,8 +72,14 @@ const GRANT_INVALID = "Your verification has expired or was already used. Reques
 const SAME_PASSWORD = "Choose a new password that is different from your current password.";
 const RECOVERY_UNAVAILABLE =
   "Password recovery by email is not available right now because the server's email service is not configured or cannot be reached. Ask an administrator to reset your password.";
-export const REQUEST_ACCEPTED =
-  "If the Login ID and email address match a registered account, a six-digit verification code has been sent to the registered email address.";
+/**
+ * The ONLY answer to a recovery request that passed validation, whatever the Login ID and email are. It must never say
+ * that a code was sent, and the response, status, timing and the screen that follows are the same whether or not the
+ * pair matches an account: telling a visitor "these do not match" would reveal which Login IDs exist and which
+ * addresses are registered to them (account enumeration). The help text on the code screen covers the honest case
+ * "no email arrived" without confirming anything.
+ */
+export const REQUEST_ACCEPTED = "If these details match a registered account, a verification code will be sent to the registered email address.";
 
 // ---------------------------------------------------------------- per-identity state (in memory, same for every Login ID)
 interface IdentityState {

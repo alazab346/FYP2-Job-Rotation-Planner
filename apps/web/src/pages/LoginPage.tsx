@@ -1,15 +1,16 @@
-import { useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/motion";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { LoaderCircle, LogIn, TimerReset } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandLockup } from "@/components/layout/BrandLockup";
+import { AuthLink } from "@/components/auth-ui";
 import { homePathFor, useAuth } from "@/auth/auth-context";
 import { authMode, showDemoAccounts } from "@/api/auth";
 import { useAuthOptions } from "@/api/queries";
@@ -19,6 +20,7 @@ import { ApiError } from "@/api/http";
 import { useLoginCooldown } from "@/hooks/useLoginCooldown";
 import { formatCountdown } from "@/lib/login-cooldown";
 import { loginIdProblem, normaliseLoginId, startRecovery } from "@/lib/password-recovery";
+import { clearLoginIdChange, peekLoginIdChange } from "@/lib/login-notice";
 
 const loginSchema = z.object({
   loginIdentifier: z.string().trim().min(1, "Enter your login ID."),
@@ -26,20 +28,13 @@ const loginSchema = z.object({
 });
 type LoginValues = z.infer<typeof loginSchema>;
 
-// Synthetic test accounts. Real API: seeded by prisma/seed.ts, password = SEED_PASSWORD
-// from your .env. Mock mode: the in-browser demo accounts (password only present in mock-mode builds).
-const demoAccounts =
-  authMode === "api"
-    ? [
-        { loginIdentifier: "test-administrator", role: "Administrator" },
-        { loginIdentifier: "test-supervisor", role: "Supervisor" },
-        { loginIdentifier: "test-employee", role: "Employee" }, // added by `pnpm db:seed:dev`
-      ]
-    : [
-        { loginIdentifier: "admin", role: "Administrator" },
-        { loginIdentifier: "supervisor", role: "Supervisor" },
-        { loginIdentifier: "employee", role: "Employee" },
-      ];
+// Offline mock build only (VITE_AUTH_MODE=mock): the in-browser demo accounts. When signing in through the API there are
+// no shortcuts: real Login IDs can be renamed by an Administrator, and this page must not advertise real accounts.
+const demoAccounts = [
+  { loginIdentifier: "admin", role: "Administrator" },
+  { loginIdentifier: "supervisor", role: "Supervisor" },
+  { loginIdentifier: "employee", role: "Employee" },
+];
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -48,12 +43,15 @@ export function LoginPage() {
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const navState = location.state as { loginIdentifier?: string; passwordReset?: boolean; from?: string } | null;
+  // After an Administrator renamed their own Login ID (their session ended): announce the new one, once.
+  const [renamedTo] = useState(() => peekLoginIdChange());
+  useEffect(() => clearLoginIdChange(), []);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       // Pre-filled after self-registration (RegisterPage passes it in navigation state).
-      loginIdentifier: navState?.loginIdentifier ?? "",
+      loginIdentifier: navState?.loginIdentifier ?? renamedTo ?? "",
       password: "",
     },
   });
@@ -153,6 +151,11 @@ export function LoginPage() {
                   Your password has been successfully reset. Please sign in using your new password.
                 </p>
               )}
+              {renamedTo && (
+                <p role="status" className="mb-4 rounded-md border border-success/30 bg-success-soft px-3 py-2 text-sm text-success" data-testid="login-id-changed-notice">
+                  Your Login ID was changed to <strong>{renamedTo}</strong>. Sign in with the new Login ID and your usual password.
+                </p>
+              )}
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
                 <div className="space-y-1.5">
                   <Label htmlFor="loginIdentifier">Login ID</Label>
@@ -180,14 +183,9 @@ export function LoginPage() {
                   {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
                   {authMode === "api" && (
                     <div className="flex justify-end">
-                      <Link
-                        to="/forgot-password"
-                        onClick={onForgotPassword}
-                        className="text-xs font-medium text-accent-foreground underline-offset-4 hover:underline"
-                        data-testid="forgot-password"
-                      >
+                      <AuthLink to="/forgot-password" onClick={onForgotPassword} className="-mr-1 text-xs" data-testid="forgot-password">
                         Forgot password?
-                      </Link>
+                      </AuthLink>
                     </div>
                   )}
                 </div>
@@ -227,9 +225,7 @@ export function LoginPage() {
               {authOptions.data?.selfRegistration ? (
                 <p className="mt-4 text-center text-sm text-muted-foreground">
                   Employee without an account?{" "}
-                  <Link to="/register" className="font-medium text-accent-foreground underline-offset-4 hover:underline">
-                    Register for self-service
-                  </Link>
+                  <AuthLink to="/register">Register for self-service</AuthLink>
                 </p>
               ) : (
                 <p className="mt-4 text-center text-sm text-muted-foreground">No account yet? Ask your administrator to create one.</p>
@@ -241,15 +237,7 @@ export function LoginPage() {
           <div className="rounded-lg border border-dashed bg-card/60 p-4 text-sm">
             <p className="font-semibold">Demo accounts (synthetic)</p>
             <p className="mb-3 text-xs text-muted-foreground">
-              {authMode === "api" ? (
-                <>
-                  Signs in through the API. Password: the <code className="font-semibold">SEED_PASSWORD</code> in your .env
-                </>
-              ) : (
-                <>
-                  Mock sign-in (VITE_AUTH_MODE=mock). Password for all: <code className="font-semibold">{DEMO_PASSWORD}</code>
-                </>
-              )}
+              Mock sign-in (VITE_AUTH_MODE=mock). Password for all: <code className="font-semibold">{DEMO_PASSWORD}</code>
             </p>
             <div className="flex flex-wrap gap-2">
               {demoAccounts.map((account) => (

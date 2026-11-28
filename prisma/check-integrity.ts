@@ -24,10 +24,11 @@ async function main() {
 
   // 1. Row counts
   console.log("--- Row counts ---");
-  // prisma/seed-dev.ts may add one development login (test-employee); it is
-  // counted separately so the dataset checks stay exact.
-  const devEmployeeLogin = (await prisma.appUser.count({ where: { loginIdentifier: "test-employee" } })) > 0 ? 1 : 0;
-  if (devEmployeeLogin) console.log("  (dev seed detected: test-employee login is included in app_user)");
+  // prisma/seed-dev.ts may add one development login (test-employee, user id 3); it is counted separately so the
+  // dataset checks stay exact. Found by its fixed id, not its name, so an Administrator renaming the Login ID
+  // (Edit user) does not break this check.
+  const devEmployeeLogin = (await prisma.appUser.count({ where: { userId: 3 } })) > 0 ? 1 : 0;
+  if (devEmployeeLogin) console.log("  (dev seed detected: the development employee login, user 3, is included in app_user)");
   const SEEDED_ASSESSMENTS = 190;
   const counts: Record<string, { actual: number; expected: number }> = {
     role: { actual: await prisma.role.count(), expected: 3 },

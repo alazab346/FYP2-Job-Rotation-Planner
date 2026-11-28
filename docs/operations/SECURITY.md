@@ -25,6 +25,10 @@ role changes and password changes take effect immediately. Every route enforces 
 | Password reset | Login ID + the email registered on that exact account; six-digit code (`crypto.randomInt`) sent only to the stored address, only an HMAC-SHA256 stored, single use, 5 minutes; verified code exchanged for a one-time 10-minute reset authorization bound to the account; new code cancels older codes and authorizations; 60 s resend wait, 5 codes/hour and 5 wrong attempts per Login ID; current password refused; constant responses (no enumeration); 503 when the mail service is not ready (checked for real, cached; not just `SMTP_HOST` set); reset revokes every session of that account and does not sign in (`routes/password-reset.ts`, tests in `password-recovery.test.ts`) |
 | Secrets | `JWT_SECRET` ≥ 32 characters, not a placeholder, not repetitive in production; refused otherwise |
 
+### Login ID changes
+
+Only an Administrator can rename an account (`users.manage` + Administrator role, checked on the server; the Edit user form is only a convenience). Same Login ID rules as creation, unique case-insensitively with the unique index deciding races. The row and its `user_id` are kept, so history and audit attribution are preserved; the password hash, role, permissions and links are not touched. The account's sessions all end (`session_version` + 1, persistent sessions revoked) and its open recovery codes are cancelled; an Administrator renaming themselves is signed out with a notice. Tests: `routes/login-id-rename.test.ts`.
+
 ### Registration policy (Phase 4A)
 
 Public self-registration is **disabled by default**. `POST /api/auth/register` answers 404 before reading the body
@@ -80,7 +84,7 @@ enforcement under those grants (`lib/rbac-defaults.test.ts`, `routes/date-select
 - The demo password is injected at build time only into mock builds; API-mode bundles contain an empty string, and the
   mock login refuses empty passwords. `scripts/check-web-bundle.mjs` fails the build if `demo1234`, a source map or the
   value of any server-only secret appears in `apps/web/dist`.
-- Demo accounts are listed on the sign-in page only in development, mock mode, or with `VITE_SHOW_DEMO_ACCOUNTS=true`.
+- Demo-account shortcuts appear on the sign-in page only in the offline mock build (`VITE_AUTH_MODE=mock`). Signing in through the API never lists accounts (real Login IDs can be renamed by an Administrator, and the page must not advertise them).
 - `APP_REFERENCE_DATE` is refused when `NODE_ENV=production`; it never affects sessions, tokens, rate limits, reset
   links or audit timestamps (X-15).
 - Seeds and `migrate dev/reset` refuse production and non-local databases (`scripts/guard-dev-database.mjs`).

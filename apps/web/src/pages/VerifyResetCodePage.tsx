@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
-import { ArrowLeft, LoaderCircle, MailCheck, RotateCw, ShieldCheck, Timer } from "lucide-react";
+import { Navigate, useLocation, useNavigate } from "react-router";
+import { Info, LoaderCircle, RotateCw, ShieldCheck, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandLockup } from "@/components/layout/BrandLockup";
+import { AuthBackLink, AuthHeading, AuthLink } from "@/components/auth-ui";
 import { ApiError } from "@/api/http";
 import { requestPasswordReset, verifyResetCode } from "@/api/password-reset";
 import { useNow } from "@/hooks/useNow";
@@ -97,11 +98,14 @@ function VerifyForm({ recovery, onResent }: { recovery: RecoveryState; onResent:
         <BrandLockup tone="dark" />
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl font-bold">
+            <AuthHeading className="flex items-center gap-2">
               <ShieldCheck className="size-5" aria-hidden />
-              Verify it's you
-            </CardTitle>
-            <CardDescription>Enter the six-digit verification code sent to your registered email address.</CardDescription>
+              Enter your verification code
+            </AuthHeading>
+            <CardDescription>
+              If the details you entered match a registered account, a six-digit verification code is emailed to that
+              account's registered address. Enter it below.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {navState?.notice && (
@@ -109,19 +113,19 @@ function VerifyForm({ recovery, onResent }: { recovery: RecoveryState; onResent:
                 {navState.notice}
               </p>
             )}
+            {/* Neutral, not a success message: the same text is shown whether or not the details matched an account,
+                so it never claims that an email was sent (that would reveal which accounts exist). */}
             {notice && (
-              <div role="status" className="flex gap-3 rounded-lg border border-success/30 bg-success-soft p-3 text-sm">
-                <MailCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
+              <div role="status" className="flex gap-3 rounded-lg border bg-muted/50 p-3 text-sm" data-testid="otp-neutral-notice">
+                <Info className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
                 <p>{notice}</p>
               </div>
             )}
 
             <p className="text-sm text-muted-foreground">
-              Login ID <span className="font-medium break-all text-foreground" data-testid="otp-login-id">{recovery.loginIdentifier}</span>,
+              Details entered: Login ID <span className="font-medium break-all text-foreground" data-testid="otp-login-id">{recovery.loginIdentifier}</span>,
               email <span className="font-medium break-all text-foreground">{recovery.email}</span>.{" "}
-              <Link to="/forgot-password" className="font-medium text-accent-foreground underline-offset-4 hover:underline">
-                Change
-              </Link>
+              <AuthLink to="/forgot-password">Change details</AuthLink>
             </p>
 
             <form onSubmit={onVerify} className="space-y-4" noValidate>
@@ -177,17 +181,19 @@ function VerifyForm({ recovery, onResent }: { recovery: RecoveryState; onResent:
             </form>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-sm">
-              <span className="text-muted-foreground">Didn't receive it? Check your spam folder.</span>
+              <span className="text-muted-foreground">Didn't receive a code?</span>
               <Button type="button" variant="outline" size="sm" onClick={onResend} disabled={resendIn > 0 || busy !== null} data-testid="otp-resend">
                 {busy === "resend" ? <LoaderCircle className="animate-spin" /> : <RotateCw />}
                 {resendIn > 0 ? `Resend code in ${formatMinutesSeconds(resendIn)}` : "Resend code"}
               </Button>
             </div>
 
-            <Link to="/login" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="size-4" />
-              Back to sign in
-            </Link>
+            <p className="text-xs text-muted-foreground" data-testid="otp-help">
+              Check your spam folder. A code is only sent when the Login ID and the registered email address belong to the
+              same account, so check both with "Change details", or contact your administrator.
+            </p>
+
+            <AuthBackLink />
           </CardContent>
         </Card>
       </div>

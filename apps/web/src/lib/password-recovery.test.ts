@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  EMAIL_INVALID,
   LOGIN_ID_REQUIRED,
   RECOVERY_KEY,
   clearRecovery,
@@ -62,8 +63,23 @@ describe("email rules", () => {
     expect(recoveryEmailSchema.parse(" Someone@Example.TEST ")).toBe("someone@example.test");
   });
   it("rejects malformed addresses, control characters and header injection", () => {
-    for (const bad of ["", "not-an-email", "a@b", "a b@example.test", "a@example.test\r\nBcc: x@evil.example", "a@example.test\n", "\ta@example.test", "a@example.test "])
+    for (const bad of ["", "not-an-email", "a@b", "a b@example.test", "a@example.test\r\nBcc: x@evil.example", "a@example.test\n", "\ta@example.test", "a@example.test\u2028"])
       expect(recoveryEmailSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
+});
+
+describe("malformed email feedback", () => {
+  it("uses the exact message for every kind of malformed address, and says nothing about any account", () => {
+    expect(EMAIL_INVALID).toBe("Please enter a valid email address.");
+    for (const bad of ["incorrect-email", "a@b", "a b@example.test", "a@@example.test", "a@example.test\r\nBcc: x@evil.example", "x".repeat(250) + "@example.test"]) {
+      const r = recoveryEmailSchema.safeParse(bad);
+      expect(r.success, JSON.stringify(bad)).toBe(false);
+      expect(r.success ? "" : r.error.issues[0].message, JSON.stringify(bad)).toBe(EMAIL_INVALID);
+    }
+  });
+  it("asks for the address when it is empty", () => {
+    const r = recoveryEmailSchema.safeParse("   ");
+    expect(r.success ? "" : r.error.issues[0].message).toBe("Please enter your registered email address.");
   });
 });
 

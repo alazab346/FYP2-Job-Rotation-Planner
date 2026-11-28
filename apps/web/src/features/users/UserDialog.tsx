@@ -1,8 +1,13 @@
+import { useMemo, useState } from "react";
+import { KeyRound, LoaderCircle } from "lucide-react";
 import { Controller, useForm, type Control, type FieldErrors, type FieldValues, type Path, type UseFormRegister } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import type { Employee, Role } from "@job-planner/shared";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ApiError } from "@/api/http";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormField } from "@/components/FormField";
 import { notifyError } from "@/components/crud/hooks";
@@ -10,13 +15,14 @@ import { FormDialog, NumberSelect } from "@/components/crud/kit";
 import { useCreateUser, useUpdateUser } from "@/api/queries";
 import { useAuth } from "@/auth/auth-context";
 import { employeeCode } from "@/lib/format";
+import { rememberLoginIdChange } from "@/lib/login-notice";
 import {
   EMPLOYEE_ROLE_ID,
   emptyProfile,
   profileBody,
   type ProfileValues,
   userCreateSchema,
-  userUpdateSchema,
+  userUpdateSchemaFor,
   type UserCreateValues,
   type UserUpdateValues,
 } from "./schemas";
@@ -126,11 +132,17 @@ function CreateUserDialog({ open, onOpenChange, roles, employees }: Props) {
 }
 
 function EditUserDialog({ open, onOpenChange, roles, employees, editing }: Props & { editing: UserRow }) {
-  const { user: me } = useAuth();
+  const { user: me, logout } = useAuth();
   const update = useUpdateUser();
+  // Renaming is an Administrator-only action; the server enforces it too (this only decides what the form shows).
+  const canRename = me?.role === "Administrator";
+  const currentLoginId = editing.user.loginIdentifier;
+  const currentNormalised = currentLoginId.trim().toLowerCase(); // what the form produces when the field is left alone
+  const schema = useMemo(() => userUpdateSchemaFor(currentLoginId), [currentLoginId]);
   const form = useForm<UserUpdateValues>({
-    resolver: zodResolver(userUpdateSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
+      loginIdentifier: currentLoginId,
       roleId: editing.user.roleId,
       employeeId: editing.employee?.employeeId ?? null,
       fullName: editing.user.fullName ?? "",
@@ -140,57 +152,133 @@ function EditUserDialog({ open, onOpenChange, roles, employees, editing }: Props
   });
   const { errors } = form.formState;
   const roleId = form.watch("roleId");
+  // The values waiting for the Administrator's confirmation of a Login ID change (nothing is saved before that).
+  const [confirming, setConfirming] = useState<UserUpdateValues | null>(null);
+  const isSelf = me?.userId === editing.user.userId;
 
-  const onSubmit = form.handleSubmit((input) => {
+  function save(input: UserUpdateValues) {
     if (!me) return;
+    const renamed = canRename && input.loginIdentifier !== currentNormalised;
     update.mutate(
       {
         id: editing.user.userId,
-        input: { roleId: input.roleId, employeeId: input.employeeId, ...profileBody(input) },
+        // The Login ID is sent only when it was changed on purpose: a normal edit can never rename an account.
+        input: { roleId: input.roleId, employeeId: input.employeeId, ...profileBody(input), ...(renamed ? { loginIdentifier: input.loginIdentifier } : {}) },
         actingUserId: me.userId,
       },
       {
-        onSuccess: (user) => {
-          toast.success(`Account ${user.loginIdentifier} updated.`);
+        onSuccess: async (saved) => {
+          setConfirming(null);
           onOpenChange(false);
+          if (!saved.loginIdChanged) {
+            toast.success(`Account ${saved.loginIdentifier} updated.`);
+            return;
+          }
+          toast.success(`Login ID changed from ${currentLoginId} to ${saved.loginIdentifier}. The old Login ID no longer works.`);
+          if (saved.sessionEnded) {
+            // Their own session ended with the rename. Signing out sends the app to the sign-in page by itself; the
+            // new Login ID travels in a one-time notice (a manual redirect with router state would be overwritten).
+            rememberLoginIdChange(saved.loginIdentifier);
+            await logout();
+          }
         },
-        onError: notifyError,
+        onError: (e) => {
+          setConfirming(null);
+          if (e instanceof ApiError && e.status === 409 && /login id/i.test(e.message)) form.setError("loginIdentifier", { type: "server", message: e.message }, { shouldFocus: true });
+          else notifyError(e);
+        },
       },
     );
+  }
+
+  const onSubmit = form.handleSubmit((input) => {
+    if (canRename && input.loginIdentifier !== currentNormalised) setConfirming(input);
+    else save(input);
   });
 
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={`Edit ${editing.name}`}
-      description="Change the person's details, role or linked employee record. The login ID cannot be changed."
-      submitting={update.isPending}
-      submitLabel="Save changes"
-      onSubmit={onSubmit}
-    >
-      <FormField label="Login ID" htmlFor="user-login">
-        <Input id="user-login" value={editing.name} disabled readOnly />
-      </FormField>
-      <ProfileFields register={form.register as unknown as UseFormRegister<ProfileValues>} errors={errors} />
-      <FormField label="Role" htmlFor="user-role" error={errors.roleId?.message}>
-        <NumberSelect
+    <>
+      <FormDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title={`Edit ${editing.name}`}
+        description={
+          canRename
+            ? "Change the person's details, role, linked employee record or Login ID."
+            : "Change the person's details, role or linked employee record. Only an Administrator can change a Login ID."
+        }
+        submitting={update.isPending}
+        submitLabel="Save changes"
+        onSubmit={onSubmit}
+      >
+        <FormField
+          label="Login ID"
+          htmlFor="user-login"
+          error={errors.loginIdentifier?.message}
+          hint={
+            canRename
+              ? "Changing it signs this person out everywhere; they use the new Login ID from their next sign-in. Their password and records stay the same."
+              : undefined
+          }
+        >
+          <Input
+            id="user-login"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={!canRename}
+            aria-invalid={!!errors.loginIdentifier}
+            {...form.register("loginIdentifier")}
+          />
+        </FormField>
+        <ProfileFields register={form.register as unknown as UseFormRegister<ProfileValues>} errors={errors} />
+        <FormField label="Role" htmlFor="user-role" error={errors.roleId?.message}>
+          <NumberSelect
+            control={form.control}
+            name="roleId"
+            id="user-role"
+            placeholder="Select a role"
+            options={roles.map((r) => ({ value: r.roleId, label: r.roleName }))}
+            invalid={!!errors.roleId}
+          />
+        </FormField>
+        <EmployeeLinkField
           control={form.control}
-          name="roleId"
-          id="user-role"
-          placeholder="Select a role"
-          options={roles.map((r) => ({ value: r.roleId, label: r.roleName }))}
-          invalid={!!errors.roleId}
+          name="employeeId"
+          employees={linkableEmployees(employees, editing.user.userId)}
+          required={roleId === EMPLOYEE_ROLE_ID}
+          error={errors.employeeId?.message}
         />
-      </FormField>
-      <EmployeeLinkField
-        control={form.control}
-        name="employeeId"
-        employees={linkableEmployees(employees, editing.user.userId)}
-        required={roleId === EMPLOYEE_ROLE_ID}
-        error={errors.employeeId?.message}
-      />
-    </FormDialog>
+      </FormDialog>
+
+      <Dialog open={confirming !== null} onOpenChange={(o) => !o && !update.isPending && setConfirming(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="size-5" aria-hidden />
+              Change this Login ID?
+            </DialogTitle>
+            <DialogDescription>
+              The Login ID changes from <strong className="text-foreground">{currentLoginId}</strong> to{" "}
+              <strong className="text-foreground" data-testid="confirm-new-login-id">{confirming?.loginIdentifier}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>The old Login ID stops working immediately; the new one works with the same password.</li>
+            <li>{isSelf ? "You are changing your own Login ID: you will be signed out and must sign in again." : "The person is signed out on every device and must sign in again."}</li>
+            <li>Their records, role and permissions do not change.</li>
+          </ul>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={update.isPending} onClick={() => setConfirming(null)}>
+              Go back
+            </Button>
+            <Button type="button" disabled={update.isPending} onClick={() => confirming && save(confirming)} data-testid="confirm-login-id-change">
+              {update.isPending && <LoaderCircle className="animate-spin" />}
+              Change Login ID
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -201,14 +289,25 @@ function ProfileFields({ register, errors }: { register: UseFormRegister<Profile
       <FormField label="Full name" htmlFor="user-fullname" error={errors.fullName?.message}>
         <Input id="user-fullname" autoComplete="off" aria-invalid={!!errors.fullName} {...register("fullName")} />
       </FormField>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Email (optional)" htmlFor="user-email" error={errors.email?.message} hint="Used for password reset emails.">
-          <Input id="user-email" type="email" autoComplete="off" aria-invalid={!!errors.email} {...register("email")} />
-        </FormField>
-        <FormField label="Phone (optional)" htmlFor="user-phone" error={errors.phone?.message}>
-          <Input id="user-phone" type="tel" autoComplete="off" aria-invalid={!!errors.phone} {...register("phone")} />
-        </FormField>
-      </div>
+      {/* Email on its own full-width row: addresses are long, and a half-width column cut them off. The input scrolls
+          inside itself for very long ones, so the dialog never grows sideways. */}
+      <FormField label="Email (optional)" htmlFor="user-email" error={errors.email?.message} hint="The registered address for password recovery codes.">
+        <Input
+          id="user-email"
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={255}
+          aria-invalid={!!errors.email}
+          aria-describedby={errors.email ? "user-email-error" : undefined}
+          className="w-full min-w-0 text-ellipsis"
+          {...register("email")}
+        />
+      </FormField>
+      <FormField label="Phone (optional)" htmlFor="user-phone" error={errors.phone?.message}>
+        <Input id="user-phone" type="tel" autoComplete="off" aria-invalid={!!errors.phone} aria-describedby={errors.phone ? "user-phone-error" : undefined} {...register("phone")} />
+      </FormField>
     </>
   );
 }
