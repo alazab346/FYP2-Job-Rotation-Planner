@@ -17,11 +17,12 @@ role changes and password changes take effect immediately. Every route enforces 
 | Password storage | bcrypt, cost 10 (`apps/api/src/lib/accounts.ts`); hashes never leave the API |
 | Password policy | 8–72 characters, letters and digits (`passwordField`); 72 is bcrypt's input limit |
 | Sign-in | Same message and timing for unknown login and wrong password (dummy hash comparison) |
-| Brute force | 10 attempts per 15 minutes per client IP on login, password change, registration and reset; 5 on forgot-password |
+| Brute force (sign-in) | Per login identity: 5 consecutive failures → 60 s cooldown (429 + `Retry-After`), independent for each login ID; per IP: 10 *different* failing login IDs in 15 min → 15 min block, except for login IDs that signed in successfully from that IP in the last 24 h (`middleware/login-throttle.ts`) |
+| Brute force (other) | 10 attempts per 15 minutes per client IP on password change and registration; password recovery: 10 code requests, 30 verifications, 10 resets per 15 min per IP, plus per-address limits below |
 | Session | HS256 JWT (user id + session version), 8 h, in an HttpOnly cookie; `Secure` in production; `SameSite=Lax` |
 | Revocation | Password change/reset raises `session_version` (signs out every session); deactivation and role changes apply on the next request |
 | Logout | Revokes this device's persistent session and clears the cookie; other devices stay signed in ([SESSIONS.md](SESSIONS.md)). **Requires migration 0012** (applied to `planner_test` only so far); without it cookie-only outside production, and production refuses to start |
-| Password reset | 32 random bytes, only the SHA-256 stored, single use, 5 minutes, constant response (no enumeration) |
+| Password reset | Login ID + the email registered on that exact account; six-digit code (`crypto.randomInt`) sent only to the stored address, only an HMAC-SHA256 stored, single use, 5 minutes; verified code exchanged for a one-time 10-minute reset authorization bound to the account; new code cancels older codes and authorizations; 60 s resend wait, 5 codes/hour and 5 wrong attempts per Login ID; current password refused; constant responses (no enumeration); 503 when the mail service is not ready (checked for real, cached; not just `SMTP_HOST` set); reset revokes every session of that account and does not sign in (`routes/password-reset.ts`, tests in `password-recovery.test.ts`) |
 | Secrets | `JWT_SECRET` ≥ 32 characters, not a placeholder, not repetitive in production; refused otherwise |
 
 ### Registration policy (Phase 4A)
@@ -101,7 +102,7 @@ query strings, bodies or employee details. Unexpected errors return a generic me
 | 5 | Broken object-level authorisation | Yes | Session-derived employee id on every self-service route | BOLA tests | – |
 | 6 | Broken function-level authorisation | Yes | `requirePermission` on every route; every route is probed without a session: only the documented public ones answer | `auth-hardening.test.ts` (every route probed), RBAC tests | – |
 | 7 | Authentication/session | Yes | See above | tests | logout does not revoke the JWT (R-03) |
-| 8 | Password storage/reset | Yes | bcrypt; hashed single-use reset tokens | `auth-hardening.test.ts` | bcrypt cost 10 (R-12) |
+| 8 | Password storage/reset | Yes | bcrypt; keyed-hash single-use email codes with attempt limits | `password-recovery.test.ts` | bcrypt cost 10 (R-12); counters in memory (R-04) |
 | 9 | Privilege escalation/insecure defaults | Yes | Registration off; locked admin permissions; secure config defaults | tests | – |
 | 10 | CORS | Yes | Single origin; https in production | config tests | – |
 | 11 | Cookies | Yes | HttpOnly, Secure (prod), SameSite=Lax | code review | `__Host-` prefix not used (R-13) |

@@ -10,6 +10,11 @@ export function notFound(_req: Request, _res: Response, next: NextFunction) {
 /** Turns every error into a JSON body `{ error }`; never leaks stack traces or SQL. */
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
   if (err instanceof HttpError) {
+    if (err.retryAfterSeconds !== undefined) {
+      res.setHeader("Retry-After", err.retryAfterSeconds);
+      res.status(err.status).json({ error: err.message, retryAfterSeconds: err.retryAfterSeconds });
+      return;
+    }
     res.status(err.status).json({ error: err.message });
     return;
   }

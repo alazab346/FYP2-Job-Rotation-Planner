@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/motion";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
-import { LoaderCircle, LogIn } from "lucide-react";
+import { LoaderCircle, LogIn, TimerReset } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,10 @@ import { authMode, showDemoAccounts } from "@/api/auth";
 import { useAuthOptions } from "@/api/queries";
 import { DEMO_PASSWORD } from "@/api/mock/data";
 import { PasswordInput } from "@/components/PasswordInput";
+import { ApiError } from "@/api/http";
+import { useLoginCooldown } from "@/hooks/useLoginCooldown";
+import { formatCountdown } from "@/lib/login-cooldown";
+import { loginIdProblem, normaliseLoginId, startRecovery } from "@/lib/password-recovery";
 
 const loginSchema = z.object({
   loginIdentifier: z.string().trim().min(1, "Enter your login ID."),
@@ -43,16 +47,20 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
+  const navState = location.state as { loginIdentifier?: string; passwordReset?: boolean; from?: string } | null;
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       // Pre-filled after self-registration (RegisterPage passes it in navigation state).
-      loginIdentifier: (location.state as { loginIdentifier?: string } | null)?.loginIdentifier ?? "",
+      loginIdentifier: navState?.loginIdentifier ?? "",
       password: "",
     },
   });
   const { errors, isSubmitting } = form.formState;
+  // The countdown shown is the one for the login ID currently typed: each login ID is locked separately by the server.
+  const typedLoginId = useWatch({ control: form.control, name: "loginIdentifier" }) ?? "";
+  const cooldown = useLoginCooldown(typedLoginId);
 
   const rootRef = useRef<HTMLDivElement>(null);
   useGSAP(
@@ -70,14 +78,38 @@ export function LoginPage() {
   if (user) return <Navigate to={homePathFor(user)} replace />;
 
   async function onSubmit(values: LoginValues) {
+    if (cooldown.active) return; // Enter in a field submits the form even though the button is disabled
     setError(null);
     try {
       const sessionUser = await login(values.loginIdentifier, values.password);
-      const from = (location.state as { from?: string } | null)?.from;
-      navigate(from ?? homePathFor(sessionUser), { replace: true });
+      cooldown.clear(values.loginIdentifier);
+      navigate(navState?.from ?? homePathFor(sessionUser), { replace: true });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Sign-in failed.");
+      // The server decides how long to wait; the countdown only mirrors it, for the login ID that was submitted.
+      if (e instanceof ApiError && e.status === 429 && cooldown.start(values.loginIdentifier, e.retryAfterSeconds)) {
+        form.resetField("password");
+      } else {
+        setError(e instanceof Error ? e.message : "Sign-in failed.");
+      }
     }
+  }
+
+  /**
+   * One sign-in page serves every role, so recovery needs to know which account is meant: the Login ID must be typed
+   * first. No password and no failed sign-in are needed, and the password typed (if any) is never carried over. The
+   * Login ID only names the account; the recovery screen still asks for that account's registered email, and the server
+   * checks both.
+   */
+  function onForgotPassword(e: MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    const typed = form.getValues("loginIdentifier") ?? "";
+    const problem = loginIdProblem(typed);
+    if (problem) {
+      form.setError("loginIdentifier", { type: "manual", message: problem }, { shouldFocus: true });
+      return;
+    }
+    startRecovery(typed);
+    navigate("/forgot-password", { state: { loginIdentifier: normaliseLoginId(typed) } });
   }
 
   function fillDemo(loginIdentifier: string) {
@@ -116,6 +148,11 @@ export function LoginPage() {
               <CardDescription>Use your planner account to continue.</CardDescription>
             </CardHeader>
             <CardContent>
+              {navState?.passwordReset && (
+                <p role="status" className="mb-4 rounded-md border border-success/30 bg-success-soft px-3 py-2 text-sm text-success">
+                  Your password has been successfully reset. Please sign in using your new password.
+                </p>
+              )}
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
                 <div className="space-y-1.5">
                   <Label htmlFor="loginIdentifier">Login ID</Label>
@@ -123,9 +160,14 @@ export function LoginPage() {
                     id="loginIdentifier"
                     autoComplete="username"
                     aria-invalid={!!errors.loginIdentifier}
-                    {...form.register("loginIdentifier")}
+                    aria-describedby={errors.loginIdentifier ? "loginIdentifier-error" : undefined}
+                    {...form.register("loginIdentifier", { onChange: () => form.clearErrors("loginIdentifier") })}
                   />
-                  {errors.loginIdentifier && <p className="text-xs text-destructive">{errors.loginIdentifier.message}</p>}
+                  {errors.loginIdentifier && (
+                    <p id="loginIdentifier-error" role="alert" className="text-xs text-destructive" data-testid="login-id-error">
+                      {errors.loginIdentifier.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="password">Password</Label>
@@ -138,22 +180,47 @@ export function LoginPage() {
                   {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
                   {authMode === "api" && (
                     <div className="flex justify-end">
-                      <Link to="/forgot-password" className="text-xs font-medium text-accent-foreground underline-offset-4 hover:underline">
+                      <Link
+                        to="/forgot-password"
+                        onClick={onForgotPassword}
+                        className="text-xs font-medium text-accent-foreground underline-offset-4 hover:underline"
+                        data-testid="forgot-password"
+                      >
                         Forgot password?
                       </Link>
                     </div>
                   )}
                 </div>
 
-                {error && (
+                {cooldown.active ? (
+                  <div role="alert" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-3 text-warning">
+                    <p className="text-sm font-semibold">Too many unsuccessful sign-in attempts.</p>
+                    <p className="text-sm">Please wait before trying again.</p>
+                    <p
+                      role="timer"
+                      aria-live="off"
+                      aria-label={`${cooldown.remaining} seconds remaining`}
+                      className="mt-2 flex items-center gap-2 font-mono text-3xl leading-none font-bold tabular-nums"
+                    >
+                      <TimerReset className="size-6 shrink-0" aria-hidden />
+                      <span data-testid="login-countdown">{formatCountdown(cooldown.remaining)}</span>
+                    </p>
+                  </div>
+                ) : cooldown.expired ? (
+                  <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-sm text-success">
+                    You can try signing in again.
+                  </p>
+                ) : null}
+
+                {error && !cooldown.active && (
                   <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
                     {error}
                   </p>
                 )}
 
-                <Button type="submit" size="lg" className="h-10 w-full" disabled={isSubmitting}>
+                <Button type="submit" size="lg" className="h-10 w-full" disabled={isSubmitting || cooldown.active}>
                   {isSubmitting ? <LoaderCircle className="animate-spin" /> : <LogIn />}
-                  Sign in
+                  {cooldown.active ? `Try again in ${cooldown.remaining}s` : "Sign in"}
                 </Button>
               </form>
 

@@ -22,7 +22,7 @@ export interface AppConfig {
   /** How long a sign-in lasts. */
   sessionHours: number;
   sessionCookie: string;
-  /** The web app allowed to call the API with credentials (CORS, same-origin write guard, reset links). */
+  /** The web app allowed to call the API with credentials (CORS and the same-origin write guard). */
   webOrigin: string;
   /**
    * Express "trust proxy": false (no proxy, the default) or the number of reverse-proxy hops in front of the API.
@@ -151,6 +151,20 @@ export const mailConfig = {
   user: process.env.SMTP_USER || undefined,
   password: process.env.SMTP_PASSWORD || undefined,
   from: process.env.MAIL_FROM || "Job Rotation Planner <no-reply@planner.local>",
-  /** How long a reset link works. */
-  resetLinkMinutes: 5,
+  /** How long a password-reset code (OTP) works. */
+  otpMinutes: 5,
+  /** Minimum time between two codes for the same recovery identity (Login ID). */
+  otpResendSeconds: 60,
+  /** At most this many codes per recovery identity (Login ID) per hour. */
+  otpMaxPerHour: 5,
+  /** How long the one-time reset authorization issued after a verified code stays usable. */
+  resetGrantMinutes: 10,
+  /** Wrong codes allowed before the current code is cancelled. */
+  otpMaxWrongAttempts: 5,
 };
+
+/**
+ * True when an outgoing mail server is configured explicitly (SMTP_HOST set). Without it the API cannot deliver
+ * password-reset codes; the web app says so instead of pretending a code was sent.
+ */
+export const mailDeliveryConfigured = (env: NodeJS.ProcessEnv = process.env) => !!env.SMTP_HOST?.trim();

@@ -22,7 +22,7 @@ interface Options {
 export function rateLimit({ max, windowMs, message = "Too many sign-in attempts. Please wait a few minutes and try again.", key, skip }: Options) {
   const hits = new Map<string, { count: number; resetAt: number }>();
 
-  return (req: Request, res: Response, next: NextFunction) => {
+  const middleware = (req: Request, res: Response, next: NextFunction) => {
     if (skip?.(req)) return next();
     const now = Date.now();
     const k = key ? key(req) : (req.ip ?? "unknown");
@@ -44,11 +44,14 @@ export function rateLimit({ max, windowMs, message = "Too many sign-in attempts.
     }
 
     if (entry.count > max) {
-      res.setHeader("Retry-After", Math.ceil((entry.resetAt - now) / 1000));
-      throw new HttpError(429, message);
+      const retryAfter = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+      throw new HttpError(429, message, retryAfter); // the error handler sets Retry-After and retryAfterSeconds
     }
     next();
   };
+  /** Forgets all counts (tests). */
+  middleware.reset = () => hits.clear();
+  return middleware;
 }
 
 /**

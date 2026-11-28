@@ -139,13 +139,18 @@ describe.skipIf(MODE !== "database")("persistent sessions (needs migration 0012 
     expect((await me(again)).status).toBe(401);
   });
 
-  it("password reset by email link ends every session", async () => {
+  it("password reset with an emailed code ends every session", async () => {
     const s = await device();
-    const { createHash } = await import("node:crypto");
-    const token = "reset-token-for-session-tests-0123456789";
-    await testPrisma.passwordResetToken.create({ data: { userId: seed.viewer.userId, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 60_000) } });
-    expect((await request(app).post("/api/auth/reset-password").send({ token, newPassword: "N3w-Passw0rd-2026" })).status).toBe(200);
+    const { otpHash } = await import("../lib/otp.js");
+    const email = "supervisor@example.test";
+    await testPrisma.appUser.update({ where: { userId: seed.viewer.userId }, data: { email } });
+    const expiresAt = new Date(Date.now() + 5 * 60_000);
+    await testPrisma.passwordResetToken.create({ data: { userId: seed.viewer.userId, tokenHash: otpHash(seed.viewer.userId, expiresAt, "123456"), expiresAt } });
+    const verified = await request(app).post("/api/auth/verify-otp").send({ loginIdentifier: "test-supervisor", email, code: "123456" });
+    expect(verified.status).toBe(200);
+    expect((await request(app).post("/api/auth/reset-password").send({ resetToken: verified.body.resetToken, newPassword: "N3w-Passw0rd-2026" })).status).toBe(200);
     expect((await me(s)).status).toBe(401);
+    expect((await sessionRows(seed.viewer.userId)).every((r) => r.revoked_at !== null)).toBe(true);
   });
 
   it("a failed session insert fails the sign-in without setting a cookie", async () => {

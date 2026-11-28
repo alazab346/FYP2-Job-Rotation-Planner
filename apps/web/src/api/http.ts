@@ -4,9 +4,12 @@ const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:4
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** For 429 answers: seconds the server says to wait (the sign-in cooldown). */
+  readonly retryAfterSeconds?: number;
+  constructor(status: number, message: string, retryAfterSeconds?: number) {
     super(message);
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -26,8 +29,9 @@ export async function apiRequest<T>(path: string, init: { method?: string; body?
   if (response.status === 204) return undefined as T;
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = (data as { error?: string } | null)?.error ?? `Request failed (${response.status}).`;
-    throw new ApiError(response.status, message);
+    const body = data as { error?: string; retryAfterSeconds?: number } | null;
+    const message = body?.error ?? `Request failed (${response.status}).`;
+    throw new ApiError(response.status, message, typeof body?.retryAfterSeconds === "number" ? body.retryAfterSeconds : undefined);
   }
   return data as T;
 }

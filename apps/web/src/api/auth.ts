@@ -13,9 +13,15 @@ export const authMode: "api" | "mock" = import.meta.env.VITE_AUTH_MODE === "mock
 export const showDemoAccounts = import.meta.env.DEV || authMode === "mock" || import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === "true";
 
 /** Public sign-in options from the API (self-registration is off unless the server enables it). */
-export async function getAuthOptions(): Promise<{ selfRegistration: boolean }> {
-  if (authMode === "mock") return { selfRegistration: true };
-  return apiRequest<{ selfRegistration: boolean }>("/auth/options");
+export interface AuthOptions {
+  selfRegistration: boolean;
+  /** Whether the server has an email service configured, so a recovery code can actually be delivered. */
+  passwordRecoveryByEmail: boolean;
+}
+
+export async function getAuthOptions(): Promise<AuthOptions> {
+  if (authMode === "mock") return { selfRegistration: true, passwordRecoveryByEmail: false };
+  return apiRequest<AuthOptions>("/auth/options");
 }
 
 const MOCK_KEY = "jrp.session";
