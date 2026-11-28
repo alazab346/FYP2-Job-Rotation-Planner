@@ -28,6 +28,14 @@ export default defineConfig({
     hookTimeout: 30_000,
     env: {
       DATABASE_URL: testDatabaseUrl(),
+      // Tests must never use the developer's real mail settings (which dotenv would otherwise load from .env): empty
+      // values count as "no mail server", and mail-sending tests replace the mailer with a spy.
+      SMTP_HOST: "",
+      SMTP_PORT: "",
+      SMTP_SECURE: "",
+      SMTP_USER: "",
+      SMTP_PASSWORD: "",
+      MAIL_FROM: "",
     },
   },
 });

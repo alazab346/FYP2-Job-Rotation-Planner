@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createBrowserRouter, type RouteObject } from "react-router";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import { RequireAuth } from "@/auth/RequireAuth";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { MasterDataPage } from "@/features/master-data/MasterDataPage";
@@ -30,6 +30,7 @@ import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
+import { VerifyResetCodePage } from "@/pages/VerifyResetCodePage";
 import { appPages, type AppPage } from "./routes-config";
 
 /** Finished pages, keyed by path. Anything missing renders a placeholder. */
@@ -70,8 +71,12 @@ function toRoute(page: AppPage): RouteObject {
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   { path: "/register", element: <RegisterPage /> },
+  // Password recovery with an emailed six-digit code: email -> code -> new password (D-37, revised).
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
-  { path: "/reset-password", element: <ResetPasswordPage /> },
+  { path: "/forgot-password/verify", element: <VerifyResetCodePage /> },
+  { path: "/forgot-password/reset", element: <ResetPasswordPage /> },
+  // The former emailed-link address: links are no longer issued, so send the user to the start of the code flow.
+  { path: "/reset-password", element: <Navigate to="/forgot-password" replace /> },
   {
     // Printable report: its own A4 page, without the app's sidebar and top bar.
     element: <RequireAuth permission="reports.view" />,

@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { config } from "./config.js";
 import { logger } from "./lib/logger.js";
+import { mailReadiness } from "./lib/mailer.js";
 import { ensurePermissions } from "./lib/permissions.js";
 import { prisma } from "./lib/prisma.js";
 import { sessionStore, sessionStoreMode } from "./lib/session-store.js";
@@ -20,6 +21,9 @@ const purgeSessions = () =>
     .catch((e) => logger.error("session purge failed", { reason: e instanceof Error ? e.message : "unknown" }));
 void purgeSessions();
 setInterval(purgeSessions, 60 * 60 * 1000).unref();
+
+// Check the mail service once at start-up (in the background) so the first visitor already gets a real answer.
+void mailReadiness.check();
 
 const server = createApp().listen(config.port, () => {
   logger.info("API listening", { port: config.port, production: config.isProduction, trustProxy: config.trustProxy, selfRegistration: config.selfRegistration, authStore: sessionMode });

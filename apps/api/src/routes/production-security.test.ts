@@ -69,7 +69,7 @@ describe("public self-registration is disabled by default", () => {
     expect(res.status).toBe(404);
     expect(await testPrisma.appUser.count()).toBe(before);
     expect(await testPrisma.appUser.findUnique({ where: { loginIdentifier: "alice.self" } })).toBeNull();
-    expect((await request(app).get("/api/auth/options")).body).toEqual({ selfRegistration: false });
+    expect((await request(app).get("/api/auth/options")).body).toEqual({ selfRegistration: false, passwordRecoveryByEmail: expect.any(Boolean) });
   });
 
   it("is refused even with a valid session or other casing tricks", async () => {
@@ -80,7 +80,7 @@ describe("public self-registration is disabled by default", () => {
 
   it("works only when explicitly enabled, and then creates an Employee account only", async () => {
     process.env.ALLOW_SELF_REGISTRATION = "true";
-    expect((await request(app).get("/api/auth/options")).body).toEqual({ selfRegistration: true });
+    expect((await request(app).get("/api/auth/options")).body).toEqual({ selfRegistration: true, passwordRecoveryByEmail: expect.any(Boolean) });
     const res = await request(app).post("/api/auth/register").send({ ...body(), roleId: seed.adminRole.roleId });
     expect(res.status).toBe(201);
     const created = await testPrisma.appUser.findUniqueOrThrow({ where: { loginIdentifier: "alice.self" }, include: { role: true } });
@@ -188,7 +188,7 @@ describe("request ids and error hygiene", () => {
   });
 
   it("validation errors describe fields but never echo submitted secrets", async () => {
-    const res = await request(app).post("/api/auth/reset-password").send({ token: "short", newPassword: "My-Secret-Value" });
+    const res = await request(app).post("/api/auth/reset-password").send({ resetToken: "short", newPassword: "My-Secret-Value" });
     expect(res.status).toBe(400);
     expect(JSON.stringify(res.body)).not.toContain("My-Secret-Value");
   });

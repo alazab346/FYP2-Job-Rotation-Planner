@@ -149,7 +149,7 @@ pnpm prisma validate    # checks schema.prisma
 pnpm db:check           # 53 read-only checks; exit code 1 if any fail
 ```
 
-The checks cover row counts, foreign keys, unique constraints, identity sequences, vocabulary values, the migration history (exactly two, both finished) and the designed coverage scenario. They assert the **exact seeded dataset**, so on an unseeded database the row-count and coverage checks fail by design; run them after `pnpm db:seed`.
+The checks cover row counts, foreign keys, unique constraints, identity sequences, vocabulary values, the migration history (every migration in `prisma/migrations/` applied and finished, in order) and the designed coverage scenario. They assert the **exact seeded dataset**, so on an unseeded database the row-count and coverage checks fail by design; run them after `pnpm db:seed`.
 
 ## Dataset licensing restrictions
 

@@ -4,13 +4,14 @@ import bcrypt from "bcrypt";
 import { z } from "zod";
 import { config, selfRegistrationAllowed } from "../config.js";
 import { HttpError } from "../lib/http-error.js";
+import { mailReadiness } from "../lib/mailer.js";
 import { recordAuthFailure } from "../lib/metrics.js";
 import { prisma } from "../lib/prisma.js";
 import { loadSessionUser, readSession, sessionCookieOptions, setSessionCookie } from "../lib/session.js";
 import { sessionStore } from "../lib/session-store.js";
 import { logger } from "../lib/logger.js";
 import { requireAuth } from "../middleware/auth.js";
-import { rateLimit } from "../middleware/rate-limit.js";
+import { loginThrottle, tooManyAttempts } from "../middleware/login-throttle.js";
 
 export const authRouter = Router();
 
@@ -24,19 +25,30 @@ const loginSchema = z.object({
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 const INVALID = "Invalid login ID or password.";
 
-authRouter.post("/auth/login", rateLimit({ max: 10, windowMs: 15 * 60_000 }), async (req, res) => {
+// Five consecutive failures from one client for one login ID start a 60-second cooldown (middleware/login-throttle.ts).
+// The rule is keyed by what was typed, never by whether the account exists, so every answer is the same for known and
+// unknown login IDs. The server clock decides: a refused request carries the seconds left, and a request made during the
+// cooldown is refused without checking the password, so waiting is the only way through.
+authRouter.post("/auth/login", async (req, res) => {
   const { loginIdentifier, password } = loginSchema.parse(req.body);
+  const ip = req.ip ?? "unknown";
+
+  const wait = loginThrottle.check(ip, loginIdentifier);
+  if (wait > 0) throw tooManyAttempts(wait);
 
   const user = await prisma.appUser.findUnique({ where: { loginIdentifier } });
   const passwordOk = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
   if (!user || !passwordOk) {
     recordAuthFailure();
+    const blockedFor = loginThrottle.recordFailure(ip, loginIdentifier);
+    if (blockedFor > 0) throw tooManyAttempts(blockedFor); // the fifth failure answers 429 so the browser can start counting
     throw new HttpError(401, INVALID);
   }
   if (user.accountStatus !== "active") {
     recordAuthFailure();
     throw new HttpError(403, "This account is deactivated.");
   }
+  loginThrottle.recordSuccess(ip, loginIdentifier);
 
   const sessionUser = await loadSessionUser(user.userId);
   if (!sessionUser) throw new HttpError(401, INVALID);
@@ -69,8 +81,10 @@ authRouter.post("/auth/logout", async (req, res) => {
 });
 
 /** GET /api/auth/options: public sign-in options the web app needs before anyone signs in. */
-authRouter.get("/auth/options", (_req, res) => {
-  res.json({ selfRegistration: selfRegistrationAllowed() });
+authRouter.get("/auth/options", async (_req, res) => {
+  // passwordRecoveryByEmail: whether recovery emails can be delivered right now (a cached check of the mail server, so
+  // this never waits on it for long), so the web app can say honestly when no code can be delivered.
+  res.json({ selfRegistration: selfRegistrationAllowed(), passwordRecoveryByEmail: await mailReadiness.check() });
 });
 
 authRouter.get("/auth/me", requireAuth, (req, res) => {
