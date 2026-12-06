@@ -79,7 +79,7 @@ export const useEmployees = () => useQuery({ queryKey: queryKeys.employees, quer
 /** Historical competency levels on a date; nothing is fetched while `asOf` is null. */
 export const useCompetencySnapshot = (asOf: string | null) =>
   useQuery({ queryKey: [...queryKeys.competencies, "snapshot", asOf], queryFn: () => competency.getCompetencySnapshot(asOf!), enabled: asOf !== null, retry: false });
-export const useCompetencies = () => useQuery({ queryKey: queryKeys.competencies, queryFn: competency.getCompetencies });
+export const useCompetencies = (enabled = true) => useQuery({ queryKey: queryKeys.competencies, queryFn: competency.getCompetencies, enabled });
 export const useRoles = () => useQuery({ queryKey: queryKeys.roles, queryFn: users.getRoles, staleTime: Infinity });
 export const useUsers = () => useQuery({ queryKey: queryKeys.users, queryFn: users.getUsers });
 
@@ -322,8 +322,8 @@ export const useOverview = (period: string, enabled = true) =>
   useQuery({ queryKey: queryKeys.overview(period), queryFn: () => dashboard.getOverview(period), staleTime: 0, retry: false, enabled });
 export const useReportPlan = (period: string) =>
   useQuery({ queryKey: queryKeys.reportPlan(period), queryFn: () => reports.getReportPlan(period), staleTime: 0, retry: false });
-export const useReportCoverage = (period: string) =>
-  useQuery({ queryKey: queryKeys.reportCoverage(period), queryFn: () => reports.getReportCoverage(period), staleTime: 0, retry: false });
+export const useReportCoverage = (period: string, enabled = true) =>
+  useQuery({ queryKey: queryKeys.reportCoverage(period), queryFn: () => reports.getReportCoverage(period), staleTime: 0, retry: false, enabled });
 
 // ---------------------------------------------------------------- execution, mock mode (FR-39, FR-40)
 

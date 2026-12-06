@@ -61,7 +61,7 @@ export function RecommendedTable({ items, onDetail }: { items: CandidateResult[]
                 return (
                   <TableRow key={c.candidateId}>
                     <TableCell>
-                      <span className="grid size-7 place-items-center rounded-md bg-primary font-heading text-xs font-bold text-primary-foreground tabular-nums">
+                      <span className="grid size-7 place-items-center rounded-md bg-primary font-data text-xs font-bold text-primary-foreground tabular-nums">
                         {order}
                       </span>
                     </TableCell>

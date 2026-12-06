@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidEmail } from "./email-policy.js";
 import { HttpError } from "./http-error.js";
 
 /** Parses a positive integer route parameter such as :id. */
@@ -70,7 +71,7 @@ export const profileFields = {
   fullName: z.preprocess(emptyToNull, z.string().trim().max(100, "Use 100 characters or fewer.").nullable()),
   email: z.preprocess(
     emptyToNull,
-    z.string().trim().toLowerCase().email("Enter a valid email address.").max(255).nullable(),
+    z.string().trim().toLowerCase().max(255, "Enter a valid email address.").refine(isValidEmail, "Enter a valid email address.").nullable(),
   ),
   phone: z.preprocess(
     emptyToNull,

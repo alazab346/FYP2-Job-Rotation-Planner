@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { AnimatedValue } from "@/components/motion/Motion";
 
 export function Pill({ className, children }: { className: string; children: ReactNode }) {
-  return <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", className)}>{children}</span>;
+  return <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold select-none whitespace-nowrap", className)}>{children}</span>;
 }
 
 export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: string; tone?: "success" | "danger" | "info" }) {
@@ -12,7 +12,7 @@ export function Stat({ label, value, note, tone }: { label: string; value: React
     <Card size="sm">
       <CardContent>
         <p className="text-sm text-muted-foreground">{label}</p>
-        <p className={cn("font-heading text-2xl font-extrabold tabular-nums", tone === "success" && "text-success", tone === "danger" && "text-danger", tone === "info" && "text-info")}>
+        <p className={cn("font-data text-2xl font-extrabold tabular-nums", tone === "success" && "text-success", tone === "danger" && "text-danger", tone === "info" && "text-info")}>
           {typeof value === "string" ? <AnimatedValue text={value} /> : typeof value === "number" ? <AnimatedValue text={String(value)} /> : value}
         </p>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}

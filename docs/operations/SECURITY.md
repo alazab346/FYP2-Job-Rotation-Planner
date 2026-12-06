@@ -61,7 +61,7 @@ enforcement under those grants (`lib/rbac-defaults.test.ts`, `routes/date-select
   dependency); tested on 2xx, 4xx and error responses.
 - Web app: the production build emits `dist/_headers` (Cloudflare Pages / Netlify format) with a CSP of
   `script-src 'self'`, `connect-src 'self' <API origin>`, `frame-ancestors 'none'`, `object-src 'none'`. Styles need
-  `'unsafe-inline'` because sonner and react-style-singleton inject `<style>` elements; Google Fonts is the only
+  `'unsafe-inline'` because sonner and react-style-singleton inject `<style>` elements; Google Fonts (DM Sans, Libre Baskerville, Manrope; all SIL OFL) is the only
   third-party origin (*residual R-08: self-host the fonts*). Verified in headless Chrome: 0 CSP violations on the
   public pages of the production build, and **0 violations, 0 exceptions, 0 console errors on 24 signed-in page visits and a dialog for all
   three roles** (dialogs, date filters, matrix history, execution, dashboards, printable report), with the production

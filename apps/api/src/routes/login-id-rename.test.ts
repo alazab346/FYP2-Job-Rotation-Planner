@@ -304,3 +304,30 @@ describe("after a rename: password recovery and lockout use the new Login ID", (
     expect((await login("test-admin", "TestPass1")).status).toBe(200);
   });
 });
+
+describe("one email policy in the account forms", () => {
+  const bad = ["supervisor", "supervisor@", "supervisorgmail.com", "supervisor@gmail", "supervisor@.com", "supervisor gmail.com", "supervisor@@gmail.com"];
+  it("creating an account rejects malformed emails (400) and accepts well-formed ones from any extension", async () => {
+    for (const email of bad) {
+      const res = await request(app).post("/api/users").set("Cookie", cookie(seed.adminToken)).send({ loginIdentifier: "mail.check", roleId: seed.viewerRole.roleId, employeeId: null, password: "Temp-Passw0rd1", fullName: null, email, phone: null });
+      expect(res.status, email).toBe(400);
+    }
+    expect(await testPrisma.appUser.count({ where: { loginIdentifier: "mail.check" } })).toBe(0);
+    const ok = await request(app).post("/api/users").set("Cookie", cookie(seed.adminToken)).send({ loginIdentifier: "mail.check", roleId: seed.viewerRole.roleId, employeeId: null, password: "Temp-Passw0rd1", fullName: null, email: "First.Last+Work@Example.edu.my", phone: null });
+    expect(ok.status).toBe(201);
+    expect(ok.body.email).toBe("first.last+work@example.edu.my"); // stored lower-case
+  });
+  it("editing an account rejects malformed emails and leaves the registered email unchanged", async () => {
+    const before = (await row(seed.noPerms.userId)).email;
+    for (const email of bad) expect((await patch(seed.adminToken, seed.noPerms.userId, form(await row(seed.noPerms.userId), { email }))).status, email).toBe(400);
+    expect((await row(seed.noPerms.userId)).email).toBe(before);
+    expect((await patch(seed.adminToken, seed.noPerms.userId, form(await row(seed.noPerms.userId), { email: "new.address@example.org" }))).status).toBe(200);
+  });
+  it("the self-service contact email follows the same policy", async () => {
+    await testPrisma.permission.createMany({ data: [{ permissionKey: "self.view", category: "S", description: "own records", sortOrder: 30 }], skipDuplicates: true });
+    await testPrisma.rolePermission.createMany({ data: [{ roleId: seed.employeeRole.roleId, permissionKey: "self.view" }], skipDuplicates: true });
+    const mine = { Cookie: cookie(seed.noPermsToken) };
+    await testPrisma.employee.update({ where: { employeeId: seed.employee1.employeeId }, data: { userId: seed.noPerms.userId } });
+    for (const email of bad) expect((await request(app).patch("/api/me/profile").set(mine).send({ contactPhone: "", contactEmail: email })).status, email).toBe(400);
+  });
+});

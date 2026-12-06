@@ -191,7 +191,7 @@ function ExecutionTable({
                 const meta = executionStatusMeta[r?.status ?? "untracked"];
                 return (
                   <TableRow key={item.planItemId}>
-                    <TableCell className="font-heading font-bold tabular-nums">#{item.selectionOrder}</TableCell>
+                    <TableCell className="font-data font-bold tabular-nums">#{item.selectionOrder}</TableCell>
                     <TableCell>
                       <span className="block truncate font-semibold">{item.employeeName}</span>
                       <span className="text-xs text-muted-foreground tabular-nums">{employeeCode(item.employeeId)}</span>

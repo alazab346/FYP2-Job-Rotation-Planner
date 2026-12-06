@@ -30,7 +30,7 @@ export function MetricCard({
           <Icon className="size-5" />
         </span>
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <p className="font-heading text-3xl font-extrabold">
+        <p className="font-data text-3xl font-extrabold">
           <AnimatedValue text={value} />
         </p>
         <p className="text-xs text-muted-foreground">{note}</p>

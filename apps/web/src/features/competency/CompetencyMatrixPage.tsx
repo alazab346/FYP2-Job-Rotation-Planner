@@ -220,7 +220,7 @@ function Stat({ label, value, note }: { label: string; value: number; note: stri
     <Card size="sm">
       <CardContent>
         <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="font-heading text-2xl font-extrabold tabular-nums">{value}</p>
+        <p className="font-data text-2xl font-extrabold tabular-nums">{value}</p>
         <p className="text-xs text-muted-foreground">{note}</p>
       </CardContent>
     </Card>

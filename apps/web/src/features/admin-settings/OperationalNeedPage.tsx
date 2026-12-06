@@ -137,7 +137,7 @@ function NeedTable({ period }: { period: string }) {
                       {level === undefined ? (
                         <span className="text-sm text-muted-foreground">—</span>
                       ) : (
-                        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", levelTone[level])}>
+                        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold select-none", levelTone[level])}>
                           {NEED_LEVELS[level - 1].label}
                         </span>
                       )}

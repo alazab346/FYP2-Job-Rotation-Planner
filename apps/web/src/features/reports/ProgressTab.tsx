@@ -257,7 +257,7 @@ function Kpi({
       <CardContent>
         <p className="text-sm text-muted-foreground">{label}</p>
         <p className="mt-1">
-          <span className="font-heading text-3xl font-extrabold tabular-nums">
+          <span className="font-data text-3xl font-extrabold tabular-nums">
             <AnimatedValue text={value} />
           </span>
           <span className="ml-1.5 text-sm text-muted-foreground">{suffix}</span>

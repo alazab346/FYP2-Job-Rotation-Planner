@@ -55,7 +55,7 @@ export function RecommendationsReport() {
                   const modified = item.effectiveActionType !== c.actionType;
                   return (
                     <TableRow key={item.planItemId}>
-                      <TableCell className="font-heading font-bold tabular-nums">#{item.rank}</TableCell>
+                      <TableCell className="font-data font-bold tabular-nums">#{item.rank}</TableCell>
                       <TableCell>
                         <span className="font-semibold">{c.employeeName}</span>
                         <span className="ml-2 text-xs text-muted-foreground tabular-nums">{employeeCode(c.employeeId)}</span>
@@ -75,7 +75,7 @@ export function RecommendationsReport() {
                       </TableCell>
                       <TableCell className="tabular-nums">{c.priorityScore.toFixed(3)}</TableCell>
                       <TableCell>
-                        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", statusMeta[item.status].className)}>
+                        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold select-none whitespace-nowrap", statusMeta[item.status].className)}>
                           {statusMeta[item.status].label}
                         </span>
                       </TableCell>

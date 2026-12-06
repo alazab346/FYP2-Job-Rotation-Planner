@@ -6,6 +6,7 @@
 import bcrypt from "bcrypt";
 import { z } from "zod";
 import { SALT_ROUNDS } from "./accounts.js";
+import { isValidEmail } from "./email-policy.js";
 import { HttpError } from "./http-error.js";
 import { ensurePermissions } from "./permissions.js";
 import { prisma } from "./prisma.js";
@@ -21,7 +22,7 @@ export const bootstrapInput = z.object({
     .regex(/^[a-z0-9._-]{3,30}$/, "Login ID must be 3–30 characters: a–z, 0–9, dot, dash or underscore."),
   password: passwordField,
   fullName: z.string().trim().min(1).max(100).optional(),
-  email: z.string().trim().toLowerCase().email().max(255).optional(),
+  email: z.string().trim().toLowerCase().max(255).refine(isValidEmail, "Enter a valid email address.").optional(),
 });
 export type BootstrapInput = z.infer<typeof bootstrapInput>;
 

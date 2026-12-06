@@ -10,6 +10,8 @@ import { AuthBackLink, AuthHeading, AuthLink } from "@/components/auth-ui";
 import { ApiError } from "@/api/http";
 import { requestPasswordReset, verifyResetCode } from "@/api/password-reset";
 import { useNow } from "@/hooks/useNow";
+
+const NEUTRAL_NOTICE = "If these details match a registered account, a verification code will be sent to the registered email address.";
 import {
   codeInput,
   formatMinutesSeconds,
@@ -43,7 +45,9 @@ function VerifyForm({ recovery, onResent }: { recovery: RecoveryState; onResent:
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const navState = location.state as { sentMessage?: string; notice?: string } | null;
-  const [notice, setNotice] = useState<string | null>(navState?.sentMessage ?? null);
+  // The neutral statement about what happens next (the API's own wording). It is the same for every request, so it never
+  // says that an email WAS sent; after a resend it also says that earlier codes stop working.
+  const [notice, setNotice] = useState<string | null>(navState?.sentMessage ?? NEUTRAL_NOTICE);
   const [locked, setLocked] = useState(false); // too many incorrect codes: only a new code helps
   const [busy, setBusy] = useState<"verify" | "resend" | null>(null);
 
@@ -102,10 +106,7 @@ function VerifyForm({ recovery, onResent }: { recovery: RecoveryState; onResent:
               <ShieldCheck className="size-5" aria-hidden />
               Enter your verification code
             </AuthHeading>
-            <CardDescription>
-              If the details you entered match a registered account, a six-digit verification code is emailed to that
-              account's registered address. Enter it below.
-            </CardDescription>
+            <CardDescription>Enter the six-digit verification code you receive by email.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {navState?.notice && (
@@ -156,14 +157,16 @@ function VerifyForm({ recovery, onResent }: { recovery: RecoveryState; onResent:
                 </p>
               ) : expired ? (
                 <p id="otp-validity" role="alert" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning">
-                  This code has expired. Request a new code.
+                  The 5-minute window has ended. If you did not receive a code, or it no longer works, request a new one.
                 </p>
               ) : (
                 <p id="otp-validity" className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Timer className="size-4 shrink-0" aria-hidden />
-                  Code valid for{" "}
-                  <span className="font-mono font-semibold text-foreground tabular-nums" data-testid="otp-validity">
-                    {formatMinutesSeconds(validFor)}
+                  <span>
+                    If a code was sent, it works for 5 minutes after your request. Time left:{" "}
+                    <span className="font-mono font-semibold text-foreground tabular-nums" data-testid="otp-validity">
+                      {formatMinutesSeconds(validFor)}
+                    </span>
                   </span>
                 </p>
               )}
@@ -189,8 +192,8 @@ function VerifyForm({ recovery, onResent }: { recovery: RecoveryState; onResent:
             </div>
 
             <p className="text-xs text-muted-foreground" data-testid="otp-help">
-              Check your spam folder. A code is only sent when the Login ID and the registered email address belong to the
-              same account, so check both with "Change details", or contact your administrator.
+              If you don't receive a code, check that you entered the Login ID and registered email associated with the same
+              account (use "Change details"), and check your spam folder, or contact your administrator.
             </p>
 
             <AuthBackLink />

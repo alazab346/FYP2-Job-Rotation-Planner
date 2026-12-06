@@ -121,7 +121,7 @@ function Stat({ label, value, note, tone }: { label: string; value: number; note
         <p className="text-sm text-muted-foreground">{label}</p>
         <p
           className={cn(
-            "font-heading text-2xl font-extrabold tabular-nums",
+            "font-data text-2xl font-extrabold tabular-nums",
             tone === "success" && "text-success",
             tone === "info" && "text-info",
             tone === "danger" && "text-danger",

@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HeatmapLegend, SkillHeatmap, type HeatmapMode } from "@/components/competency/SkillHeatmap";
+import { PermissionRequiredCard } from "@/components/EngineNotes";
 import { useCompetencies, useEmployees, useProcesses } from "@/api/queries";
 
 /** FR-41: Skill Heatmap report (read-only view of the competency matrix). */
@@ -20,6 +21,8 @@ export function HeatmapReport() {
     () => (processes.data ?? []).filter((p) => p.isActive).sort((a, b) => a.name.localeCompare(b.name)),
     [processes.data],
   );
+
+  if (competencies.isError) return <PermissionRequiredCard permission="competency.view" />;
 
   return (
     <Card>

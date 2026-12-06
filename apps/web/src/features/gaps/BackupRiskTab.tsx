@@ -162,7 +162,7 @@ export function BackupRiskTab() {
                               {r.baseline.deficit}
                             </TableCell>
                             <TableCell>
-                              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", meta.className)}>{meta.label}</span>
+                              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold select-none", meta.className)}>{meta.label}</span>
                             </TableCell>
                             <TableCell>
                               <Button variant="ghost" size="icon-sm" aria-label={`Details for ${r.processName}`} onClick={() => setDetail(r)}>
@@ -191,7 +191,7 @@ function Stat({ label, value, note, tone }: { label: string; value: string; note
     <Card size="sm">
       <CardContent>
         <p className="text-sm text-muted-foreground">{label}</p>
-        <p className={cn("font-heading text-2xl font-extrabold tabular-nums", tone === "danger" && "text-danger", tone === "success" && "text-success")}>
+        <p className={cn("font-data text-2xl font-extrabold tabular-nums", tone === "danger" && "text-danger", tone === "success" && "text-success")}>
           {value}
         </p>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}

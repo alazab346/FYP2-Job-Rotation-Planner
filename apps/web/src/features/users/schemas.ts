@@ -1,6 +1,7 @@
 // Client-side validation for accounts and registration. The API repeats
 // these checks; these give fast feedback in the form.
 import { z } from "zod";
+import { isValidEmail } from "@/lib/email-policy";
 import { parseEmployeeCode } from "@/lib/format";
 
 /** Fixed role ids from the seed (roles table: 1 Administrator, 2 Supervisor, 3 Employee). */
@@ -24,7 +25,7 @@ const employeeLink = z.number().int().nullable();
 /** Optional profile fields (D-35); empty means "not set". */
 export const profileSchema = z.object({
   fullName: z.string().trim().max(100, "Use 100 characters or fewer."),
-  email: z.union([z.literal(""), z.string().trim().toLowerCase().email("Enter a valid email address.").max(255)]),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().max(255, "Enter a valid email address.").refine(isValidEmail, "Enter a valid email address.")]),
   phone: z.union([z.literal(""), z.string().trim().regex(/^[+0-9 ()-]{6,30}$/, "Enter a valid phone number.")]),
 });
 export type ProfileValues = z.infer<typeof profileSchema>;
