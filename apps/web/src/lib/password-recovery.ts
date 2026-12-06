@@ -6,6 +6,7 @@
 // six-digit code, and the one-time reset authorization the server returns after verifying the code. The authorization
 // is held in this module's memory only, so reloading the new-password screen asks for a new code.
 import { z } from "zod";
+import { isValidEmail } from "./email-policy";
 
 export const RECOVERY_KEY = "jrp.passwordRecovery";
 
@@ -46,7 +47,7 @@ export const recoveryEmailSchema = z
   .toLowerCase()
   .min(1, "Please enter your registered email address.")
   .max(254, EMAIL_INVALID)
-  .email(EMAIL_INVALID);
+  .refine(isValidEmail, EMAIL_INVALID);
 
 /** The message to show when "Forgot password?" is chosen with this Login ID typed, or null when recovery may start. */
 export function loginIdProblem(raw: string): string | null {

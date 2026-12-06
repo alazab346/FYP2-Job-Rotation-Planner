@@ -93,7 +93,7 @@ export function CandidateDetailDialog({ detail, onClose, children }: { detail: C
                   <td className="pt-2 font-semibold" colSpan={4}>
                     Priority score
                   </td>
-                  <td className="pt-2 text-right font-heading text-base font-extrabold">{detail.priorityScore.toFixed(3)}</td>
+                  <td className="pt-2 text-right font-data text-base font-extrabold">{detail.priorityScore.toFixed(3)}</td>
                 </tr>
               </tbody>
             </table>

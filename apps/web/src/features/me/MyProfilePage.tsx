@@ -1,3 +1,4 @@
+import { isValidEmail } from "@/lib/email-policy";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,7 +23,7 @@ const contactSchema = z.object({
     .trim()
     .max(20, "20 characters or fewer.")
     .regex(/^[+\d\s()-]*$/, "Use digits, spaces, +, - or brackets."),
-  contactEmail: z.union([z.literal(""), z.string().trim().email("Enter a valid email address.").max(100)]),
+  contactEmail: z.union([z.literal(""), z.string().trim().max(100, "Enter a valid email address.").refine(isValidEmail, "Enter a valid email address.")]),
 });
 type ContactValues = z.infer<typeof contactSchema>;
 

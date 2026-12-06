@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+/* Fonts (all SIL Open Font License 1.1, served by Google Fonts, the only font host the CSP allows): Libre Baskerville
+   for headings and descriptive text, DM Sans for the working interface, Manrope for numbers and codes. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&family=Manrope:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -93,8 +95,13 @@
 }
 
 @theme inline {
+  /* Typography roles. Serif for headings and descriptive text; sans for the working interface; a clean lining-figure
+     face for numbers, scores, ranks and codes (old-style serif numerals are hard to scan in data). Georgia is the
+     fallback while the web font loads, which keeps the layout shift small. */
   --font-sans: 'DM Sans', 'Segoe UI', Arial, sans-serif;
-  --font-heading: 'Manrope', 'DM Sans', 'Segoe UI', Arial, sans-serif;
+  --font-serif: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+  --font-heading: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+  --font-data: 'Manrope', 'DM Sans', 'Segoe UI', Arial, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -163,7 +170,8 @@
   h1,
   h2,
   h3 {
-    @apply font-heading tracking-tight;
+    @apply font-heading tracking-normal;
+    text-wrap: balance;
   }
   ::selection {
     background: #bae6fd;

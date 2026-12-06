@@ -33,3 +33,17 @@ describe("edit-account form: Login ID", () => {
     expect(parse("test-employee", "test-employee", { roleId: 3, employeeId: 1 }).success).toBe(true);
   });
 });
+
+describe("edit-account form: registered email follows the same policy", () => {
+  const withEmail = (email: string) => userUpdateSchemaFor("test-supervisor").safeParse({ ...base, loginIdentifier: "test-supervisor", email });
+  it("accepts an empty email (optional) and well-formed addresses of any extension", () => {
+    for (const ok of ["", "first.last@example.com", "first+work@example.org", "a@b.my", "student@university.edu", "x@mail.example.co.uk"]) expect(withEmail(ok).success, ok).toBe(true);
+  });
+  it("rejects incomplete addresses with an inline message", () => {
+    for (const bad of ["supervisor", "supervisor@", "supervisorgmail.com", "supervisor@gmail", "supervisor@.com", "supervisor gmail.com", "supervisor@@gmail.com"]) {
+      const r = withEmail(bad);
+      expect(r.success, bad).toBe(false);
+      expect(r.success ? "" : r.error.issues[0].message, bad).toBe("Enter a valid email address.");
+    }
+  });
+});

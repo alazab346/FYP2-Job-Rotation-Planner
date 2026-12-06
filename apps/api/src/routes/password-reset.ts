@@ -22,6 +22,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { mailConfig } from "../config.js";
 import { newPasswordData } from "../lib/accounts.js";
+import { isValidEmail } from "../lib/email-policy.js";
 import { HttpError } from "../lib/http-error.js";
 import { mailReadiness, sendPasswordResetCode } from "../lib/mailer.js";
 import { logger } from "../lib/logger.js";
@@ -61,7 +62,7 @@ export const recoveryEmailField = z
   .toLowerCase()
   .min(1, "Please enter your registered email address.")
   .max(254, "Please enter a valid email address.")
-  .email("Please enter a valid email address.");
+  .refine(isValidEmail, "Please enter a valid email address.");
 
 const codeField = z.string({ error: "Enter the six-digit code." }).trim().regex(/^\d{6}$/, "Enter the six-digit code.");
 const resetTokenField = z.string({ error: "Your verification has expired. Request a new code." }).regex(RESET_GRANT_PATTERN, "Your verification has expired. Request a new code.");

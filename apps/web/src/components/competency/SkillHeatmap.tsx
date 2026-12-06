@@ -116,7 +116,7 @@ export function SkillHeatmap({
                     </td>
                   );
                 })}
-                <td className="rounded-md bg-muted/60 text-center font-heading font-bold tabular-nums">{summarise(own)}</td>
+                <td className="rounded-md bg-muted/60 text-center font-data font-bold tabular-nums">{summarise(own)}</td>
               </tr>
             );
           })}
@@ -128,7 +128,7 @@ export function SkillHeatmap({
               {summaryLabel[mode].column}
             </th>
             {processes.map((p) => (
-              <td key={p.processId} className="h-9 rounded-md bg-muted/60 text-center font-heading font-bold tabular-nums">
+              <td key={p.processId} className="h-9 rounded-md bg-muted/60 text-center font-data font-bold tabular-nums">
                 {summarise(competencies.filter((c) => c.processId === p.processId && employees.some((e) => e.employeeId === c.employeeId)))}
               </td>
             ))}
@@ -183,7 +183,7 @@ function HeatCell({
     : `${label}: not recorded`;
   const content = (
     <>
-      <span className="font-heading text-lg font-extrabold tabular-nums">{main}</span>
+      <span className="font-data text-lg font-extrabold tabular-nums">{main}</span>
       {note && <span className="mt-1 text-[11px] font-semibold tabular-nums opacity-85">{note}</span>}
     </>
   );

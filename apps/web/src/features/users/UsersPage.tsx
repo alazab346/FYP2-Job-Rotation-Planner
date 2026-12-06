@@ -152,7 +152,7 @@ export function UsersPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", roleTone[row.roleName])}>
+                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold select-none", roleTone[row.roleName])}>
                         {row.roleName}
                       </span>
                     </TableCell>

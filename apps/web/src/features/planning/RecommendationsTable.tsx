@@ -122,7 +122,7 @@ export function RecommendationsTable({ period, items }: { period: string; items:
                 return (
                   <TableRow key={item.planItemId} className={item.status === "rejected" ? "text-muted-foreground" : undefined}>
                     <TableCell>
-                      <span className="grid size-7 place-items-center rounded-md bg-primary font-heading text-xs font-bold text-primary-foreground tabular-nums">
+                      <span className="grid size-7 place-items-center rounded-md bg-primary font-data text-xs font-bold text-primary-foreground tabular-nums">
                         {item.rank}
                       </span>
                     </TableCell>
@@ -164,7 +164,7 @@ export function RecommendationsTable({ period, items }: { period: string; items:
                       </span>
                     </TableCell>
                     <TableCell>
-                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", meta.className)}>{meta.label}</span>
+                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold select-none whitespace-nowrap", meta.className)}>{meta.label}</span>
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">

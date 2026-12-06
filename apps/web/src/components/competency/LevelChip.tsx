@@ -8,7 +8,7 @@ export function LevelChip({ level, size = "sm", className }: { level: number; si
       title={levelLabel(level)}
       style={levelStyle(level)}
       className={cn(
-        "inline-grid shrink-0 place-items-center rounded font-heading font-bold tabular-nums",
+        "inline-grid shrink-0 place-items-center rounded font-data font-bold tabular-nums",
         size === "sm" ? "size-6 text-xs" : "size-7 text-sm",
         className,
       )}

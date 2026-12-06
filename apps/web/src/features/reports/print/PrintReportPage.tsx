@@ -47,8 +47,6 @@ export function PrintReportPage() {
 
   const employees = useEmployees();
   const processes = useProcesses();
-  const competencies = useCompetencies();
-  const coverage = useReportCoverage(period);
   const plan = useReportPlan(period);
   // Month-end trend up to the selected planning month (six months); later assessments appear in the latest snapshot instead.
   const progress = useProgress({ from: clampPeriod(shiftPeriod(period, -5)), to: period });
@@ -57,15 +55,25 @@ export function PrintReportPage() {
   // Execution figures come from the live dashboard API (counts only); not available in mock mode or without dashboard.view.
   const can = useCan();
   const showExecution = authMode === "api" && can("dashboard.view");
+  const canViewCompetency = can("competency.view");
+  const canViewGaps = can("gaps.view");
   const overview = useOverview(period, showExecution);
-  // Every source the sections read must have loaded; a refused or failed one is reported instead of rendering a partial
-  // report from missing data (the Administrator role, for example, has no competency or gap permissions).
-  const failed = coverage.error ?? plan.error ?? progress.error ?? competencies.error ?? employees.error ?? processes.error;
+  // Competency and coverage are fetched only when the role has the matching permission; sections that need them show an
+  // "unavailable" note otherwise so the rest of the report still renders.
+  const competencies = useCompetencies(canViewCompetency);
+  const coverage = useReportCoverage(period, canViewGaps);
+  const failed =
+    (canViewGaps ? coverage.error : null) ??
+    plan.error ??
+    progress.error ??
+    (canViewCompetency ? competencies.error : null) ??
+    employees.error ??
+    processes.error;
   const loading =
     employees.isPending ||
     processes.isPending ||
-    competencies.isPending ||
-    coverage.isPending ||
+    (canViewCompetency && competencies.isPending) ||
+    (canViewGaps && coverage.isPending) ||
     plan.isPending ||
     progress.isPending ||
     (showExecution && overview.isPending);
@@ -76,14 +84,25 @@ export function PrintReportPage() {
     const activeEmployees = (employees.data ?? []).filter((e) => e.isActive).sort((a, b) => a.name.localeCompare(b.name));
     const activeProcesses = (processes.data ?? []).filter((p) => p.isActive).sort((a, b) => a.name.localeCompare(b.name));
     const asOf = todayIso();
-    const latest = latestSnapshot(activeEmployees, activeProcesses, competencies.data ?? [], asOf);
+    const latest = latestSnapshot(activeEmployees, activeProcesses, canViewCompetency ? (competencies.data ?? []) : [], asOf);
     const all: Record<SectionKey, () => SectionSpec> = {
-      summary: () => buildSummary({ progress: progress.data!, coverage: coverage.data!, plan: plan.data ?? null, period, latest }),
+      summary: () =>
+        canViewGaps
+          ? buildSummary({ progress: progress.data!, coverage: coverage.data!, plan: plan.data ?? null, period, latest })
+          : { key: "summary", title: "Executive summary", subtitle: "Coverage data requires the gaps.view permission." },
       progress: () => buildProgress({ progress: progress.data!, period }),
-      heatmap: () => buildHeatmap({ asOf, employees: activeEmployees, processes: activeProcesses, competencies: competencies.data ?? [] }),
+      heatmap: () =>
+        canViewCompetency
+          ? buildHeatmap({ asOf, employees: activeEmployees, processes: activeProcesses, competencies: competencies.data ?? [] })
+          : { key: "heatmap", title: "Skill heatmap", subtitle: "Competency levels require the competency.view permission." },
       gaps: () =>
-        buildTrainingGaps({ asOf, employees: activeEmployees, processes: activeProcesses, competencies: competencies.data ?? [], coverage: coverage.data! }),
-      risk: () => buildBackupRisk({ coverage: coverage.data!, period }),
+        canViewCompetency && canViewGaps
+          ? buildTrainingGaps({ asOf, employees: activeEmployees, processes: activeProcesses, competencies: competencies.data ?? [], coverage: coverage.data! })
+          : { key: "gaps", title: "Training gaps", subtitle: "Competency and coverage data require competency.view and gaps.view permissions." },
+      risk: () =>
+        canViewGaps
+          ? buildBackupRisk({ coverage: coverage.data!, period })
+          : { key: "risk", title: "Process backup risk", subtitle: "Backup risk requires the gaps.view permission." },
       recommendations: () => buildRecommendations({ plan: plan.data ?? null, period }),
       execution: () =>
         showExecution && overview.data
@@ -91,7 +110,7 @@ export function PrintReportPage() {
           : { key: "execution", title: "Execution and reassessment", subtitle: "Execution figures are not available for this account or in demonstration mode." },
     };
     return SECTIONS.filter((s) => selected.has(s.key)).map((s) => all[s.key]());
-  }, [loading, failed, employees.data, processes.data, competencies.data, coverage.data, plan.data, progress.data, overview.data, showExecution, period, selected]);
+  }, [loading, failed, employees.data, processes.data, competencies.data, coverage.data, plan.data, progress.data, overview.data, showExecution, canViewCompetency, canViewGaps, period, selected]);
 
   const chosenLabels = SECTIONS.filter((s) => selected.has(s.key)).map((s) => s.label.replace(/ \(FR-\d+\)/, ""));
   const dates = { period, businessDate: settings.data?.businessDate ?? todayIso(), demonstrationMode: settings.data?.demonstrationMode ?? false, generatedAt };
@@ -129,14 +148,23 @@ export function PrintReportPage() {
         </div>
         <fieldset className="mx-auto flex max-w-[210mm] flex-wrap gap-x-5 gap-y-2 px-4 pb-3">
           <legend className="sr-only">Sections to include</legend>
-          {SECTIONS.map((s) => (
-            <div key={s.key} className="flex items-center gap-2">
-              <Checkbox id={`sec-${s.key}`} checked={selected.has(s.key)} onCheckedChange={(c) => toggle(s.key, c === true)} />
-              <Label htmlFor={`sec-${s.key}`} className="font-normal">
-                {s.label}
-              </Label>
-            </div>
-          ))}
+          {SECTIONS.map((s) => {
+            const unavailable =
+              (s.key === "summary" && !canViewGaps) ||
+              (s.key === "heatmap" && !canViewCompetency) ||
+              (s.key === "gaps" && (!canViewCompetency || !canViewGaps)) ||
+              (s.key === "risk" && !canViewGaps) ||
+              (s.key === "execution" && !showExecution);
+            return (
+              <div key={s.key} className="flex items-center gap-2">
+                <Checkbox id={`sec-${s.key}`} checked={selected.has(s.key)} onCheckedChange={(c) => toggle(s.key, c === true)} />
+                <Label htmlFor={`sec-${s.key}`} className="font-normal">
+                  {s.label}
+                  {unavailable && <span className="ml-1 text-xs text-muted-foreground">(unavailable)</span>}
+                </Label>
+              </div>
+            );
+          })}
         </fieldset>
       </div>
 
@@ -146,7 +174,7 @@ export function PrintReportPage() {
             The report could not be prepared: {failed.message}
             {failed instanceof ApiError && failed.status === 403 && (
               <span className="mt-2 block text-muted-foreground">
-                The printable report includes competency levels and backup risk, which this role is not permitted to view.
+                One or more data sources required by this report were refused. Check your role permissions with your Administrator.
               </span>
             )}
           </p>

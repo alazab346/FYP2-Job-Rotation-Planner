@@ -11,7 +11,7 @@ export function AppLayout() {
   return (
     <div className="min-h-svh">
       <SmoothScroll />
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[276px] lg:block print:hidden">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[276px] select-none lg:block print:hidden">
         <AppSidebar />
       </aside>
 

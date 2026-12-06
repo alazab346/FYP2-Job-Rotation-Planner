@@ -161,7 +161,7 @@ function Figure({
   return (
     <div className="space-y-1 text-center">
       <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <div className={cn("grid h-12 place-items-center rounded-lg font-heading text-xl font-extrabold", className)} style={style}>
+      <div className={cn("grid h-12 place-items-center rounded-lg font-data text-xl font-extrabold", className)} style={style}>
         {value}
       </div>
       <p className="truncate text-[11px] text-muted-foreground">{note}</p>

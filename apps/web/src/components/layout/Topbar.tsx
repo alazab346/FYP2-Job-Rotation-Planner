@@ -33,7 +33,7 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 print:hidden items-center gap-3 border-b bg-background/90 px-4 backdrop-blur sm:px-8">
+    <header className="sticky top-0 z-30 flex h-16 select-none print:hidden items-center gap-3 border-b bg-background/90 px-4 backdrop-blur sm:px-8">
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetTrigger asChild>
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation">

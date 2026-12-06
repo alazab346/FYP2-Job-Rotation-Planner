@@ -146,7 +146,7 @@ export function LiveDashboard() {
                     ).map(([label, value]) => (
                       <div key={label}>
                         <p className="text-xs text-muted-foreground">{label}</p>
-                        <p className="font-heading text-xl font-extrabold tabular-nums">{value}</p>
+                        <p className="font-data text-xl font-extrabold tabular-nums">{value}</p>
                       </div>
                     ))}
                   </CardContent>

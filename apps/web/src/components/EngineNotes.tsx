@@ -1,4 +1,4 @@
-import { TriangleAlert } from "lucide-react";
+import { Lock, TriangleAlert } from "lucide-react";
 import type { EngineWarning } from "@job-planner/planner-engine";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -11,6 +11,22 @@ export function EngineErrorCard({ message }: { message: string }) {
         <p>
           <span className="font-semibold">Could not calculate. </span>
           <span className="text-muted-foreground">{message}</span>
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Permission required to view data; shown instead of the content when access is denied. */
+export function PermissionRequiredCard({ permission }: { permission: string }) {
+  return (
+    <Card>
+      <CardContent className="flex items-start gap-3 py-6 text-sm">
+        <Lock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <p className="text-muted-foreground">
+          This section requires the{" "}
+          <span className="font-mono font-semibold text-foreground">{permission}</span> permission.
+          Contact your Administrator to request access.
         </p>
       </CardContent>
     </Card>

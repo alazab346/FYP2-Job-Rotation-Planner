@@ -6,7 +6,7 @@ import bcrypt from "bcrypt";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const sent = vi.hoisted(() => ({ calls: [] as { to: string; name: string; code: string; minutes: number }[], fail: false, ready: true }));
+const sent = vi.hoisted(() => ({ calls: [] as { to: string; name: string; code: string; minutes: number }[], fail: false, ready: true, delayMs: 0 }));
 vi.mock("../lib/mailer.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../lib/mailer.js")>();
   return {
@@ -14,6 +14,7 @@ vi.mock("../lib/mailer.js", async (importOriginal) => {
     // The real readiness check would contact a mail server; here it is a switch.
     mailReadiness: { check: vi.fn(async () => sent.ready), noteSend: vi.fn(), reset: vi.fn() },
     sendPasswordResetCode: vi.fn(async (to: string, name: string, code: string, minutes: number) => {
+      if (sent.delayMs) await new Promise((r) => setTimeout(r, sent.delayMs)); // a slow mail server
       if (sent.fail) throw new Error("SMTP unavailable (test)");
       sent.calls.push({ to, name, code, minutes });
     }),
@@ -22,6 +23,7 @@ vi.mock("../lib/mailer.js", async (importOriginal) => {
 
 import { createApp } from "../app.js";
 import { passwordResetCodeEmail } from "../lib/mailer.js";
+import { prisma } from "../lib/prisma.js";
 import { loginThrottle } from "../middleware/login-throttle.js";
 import { REQUEST_ACCEPTED, resetRecoveryState } from "./password-reset.js";
 import { cleanTestData, issueTestToken, seedTestData, setupTestDatabase, testPrisma, type TestSeed } from "../test-setup.js";
@@ -60,6 +62,7 @@ beforeEach(async () => {
   sent.calls.length = 0;
   sent.fail = false;
   sent.ready = true;
+  sent.delayMs = 0;
   resetRecoveryState();
   loginThrottle.reset();
 });
@@ -241,6 +244,84 @@ describe("input validation", () => {
       expect(registered).toContain(c.to);
       if (sender) expect(c.to).not.toBe(sender);
     }
+  });
+
+  it("the examples from the bug report are all rejected with 400 before any account is looked up, and nothing is created or sent", async () => {
+    const findUnique = vi.spyOn(prisma.appUser, "findUnique");
+    const findMany = vi.spyOn(prisma.appUser, "findMany");
+    const findFirst = vi.spyOn(prisma.appUser, "findFirst");
+    const create = vi.spyOn(prisma.passwordResetToken, "create");
+    for (const bad of ["supervisor", "supervisor@", "supervisorgmail.com", "supervisor@gmail", "supervisor@.com", "supervisor gmail.com", "supervisor@@gmail.com", "@gmail.com", "supervisor@gmail.c", "supervisor@gmail..com", "supervisor@-gmail.com", "a@b"]) {
+      resetRecoveryState(); // the IP limiter counts every request, valid or not; start each probe from zero
+      const res = await ask(ACC.supervisor.id, bad);
+      expect(res.status, bad).toBe(400);
+      expect(JSON.stringify(res.body), bad).toContain("Please enter a valid email address.");
+    }
+    expect(findUnique).not.toHaveBeenCalled(); // validation runs first: no account lookup, so nothing about any account can leak
+    expect(findMany).not.toHaveBeenCalled();
+    expect(findFirst).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    await settle();
+    expect(sent.calls).toHaveLength(0);
+    expect(await testPrisma.passwordResetToken.count()).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it("a well-formed address then goes to the account-binding check (the account IS looked up) and the answer is unchanged", async () => {
+    const findUnique = vi.spyOn(prisma.appUser, "findUnique");
+    const res = await ask(ACC.supervisor.id, "someone@example.com");
+    expect(res.status).toBe(202);
+    await settle();
+    expect(findUnique).toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it("legitimate addresses with other extensions are accepted by the format check (.my, .org, .edu, .co.uk)", async () => {
+    for (const ok of ["student@university.edu", "a.b@example.org", "x@mail.example.my", "first+work@example.co.uk"]) {
+      resetRecoveryState();
+      expect((await ask(ACC.supervisor.id, ok)).status, ok).toBe(202);
+    }
+  });
+
+  it("the answer arrives before any mail work: a matching pair with a slow mail server is as fast as a non-matching pair (timing does not reveal a match)", async () => {
+    sent.delayMs = 700;
+    const time = async (id: string, email: string) => {
+      resetRecoveryState();
+      const t = process.hrtime.bigint();
+      const res = await ask(id, email);
+      expect(res.status).toBe(202);
+      return Number(process.hrtime.bigint() - t) / 1e6;
+    };
+    const matching = await time(ACC.supervisor.id, ACC.supervisor.email);
+    const unrelated = await time(ACC.supervisor.id, "someone@example.com");
+    const unknown = await time("no-such-user", "nobody@example.com");
+    expect(matching).toBeLessThan(450); // would be >= 700 ms if the response waited for the mail server
+    expect(Math.abs(matching - unrelated)).toBeLessThan(350);
+    expect(Math.abs(matching - unknown)).toBeLessThan(350);
+    await new Promise((r) => setTimeout(r, 900)); // let the slow send finish before the next test
+  });
+
+  it("mismatching pairs leave no usable code or reset authorization: no row exists, every code and every made-up authorization is refused", async () => {
+    for (const [id, email] of [
+      [ACC.supervisor.id, "someone@example.com"],
+      [ACC.supervisor.id, ACC.admin.email],
+      [ACC.emp01.id, ACC.emp02.email],
+      ["no-such-user", ACC.supervisor.email],
+    ] as const) {
+      resetRecoveryState();
+      expect((await ask(id, email)).status).toBe(202);
+    }
+    await settle();
+    expect(sent.calls).toHaveLength(0);
+    expect(await testPrisma.passwordResetToken.count()).toBe(0);
+    for (const code of ["000000", "123456"]) {
+      expect((await verify({ id: ACC.supervisor.id, email: "someone@example.com" }, code)).status).toBe(400);
+    }
+    resetRecoveryState(); // five wrong codes for one Login ID would (rightly) lock verification
+    for (const code of ["000000", "123456"]) expect((await verify({ id: ACC.supervisor.id, email: ACC.supervisor.email }, code)).status).toBe(400);
+    for (const token of ["A".repeat(43), "x".repeat(43), "0".repeat(43)]) expect((await reset(token)).status).toBe(400);
+    expect(await testPrisma.passwordResetToken.count()).toBe(0);
+    expect((await login(ACC.supervisor.id, "TestPass1")).status).toBe(200); // nothing changed
   });
 
   it("16: legitimate email characters (. _ - + ' and sub-domains) are accepted", async () => {

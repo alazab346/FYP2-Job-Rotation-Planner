@@ -142,7 +142,7 @@ function IllustrativeDashboard() {
                       <TableCell>
                         <span
                           className={cn(
-                            "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                            "rounded-full px-2.5 py-0.5 text-xs font-semibold select-none",
                             gap >= 2 ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning",
                           )}
                         >
@@ -170,12 +170,12 @@ function IllustrativeDashboard() {
           <CardContent className="space-y-5">
             <div className="flex items-center gap-6 rounded-lg bg-muted px-4 py-3">
               <div>
-                <p className="font-heading text-2xl font-extrabold">{coverage.length}</p>
+                <p className="font-data text-2xl font-extrabold">{coverage.length}</p>
                 <p className="text-xs text-muted-foreground">Sample processes</p>
               </div>
               <div className="h-10 w-px bg-border" />
               <div>
-                <p className="font-heading text-2xl font-extrabold text-danger">{atRisk}</p>
+                <p className="font-data text-2xl font-extrabold text-danger">{atRisk}</p>
                 <p className="text-xs text-muted-foreground">Need attention</p>
               </div>
             </div>

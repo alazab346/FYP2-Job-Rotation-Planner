@@ -74,7 +74,7 @@ export function SavedItemsTable({ plan }: { plan: SavedPlanDetail }) {
                 return (
                   <TableRow key={item.planItemId}>
                     <TableCell>
-                      <span className="grid size-7 place-items-center rounded-md bg-primary font-heading text-xs font-bold text-primary-foreground tabular-nums">
+                      <span className="grid size-7 place-items-center rounded-md bg-primary font-data text-xs font-bold text-primary-foreground tabular-nums">
                         {item.selectionOrder}
                       </span>
                     </TableCell>
