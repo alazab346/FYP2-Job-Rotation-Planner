@@ -31,6 +31,10 @@ import { RegisterPage } from "@/pages/RegisterPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 import { VerifyResetCodePage } from "@/pages/VerifyResetCodePage";
+import { PrivacyPolicyPage } from "@/pages/legal/PrivacyPolicyPage";
+import { TermsOfServicePage } from "@/pages/legal/TermsOfServicePage";
+import { CookiePolicyPage } from "@/pages/legal/CookiePolicyPage";
+import { PrivacyRequestsPage } from "@/features/admin-settings/PrivacyRequestsPage";
 import { appPages, type AppPage } from "./routes-config";
 
 /** Finished pages, keyed by path. Anything missing renders a placeholder. */
@@ -53,6 +57,7 @@ const implementedPages: Record<string, ReactNode> = {
   "/me/competencies": <MyCompetenciesPage />,
   "/me/actions": <MyActionsPage />,
   "/me/progress": <MyProgressPage />,
+  "/admin/privacy-requests": <PrivacyRequestsPage />,
 };
 
 function toRoute(page: AppPage): RouteObject {
@@ -71,6 +76,10 @@ function toRoute(page: AppPage): RouteObject {
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   { path: "/register", element: <RegisterPage /> },
+  // Legal pages (public, no authentication required)
+  { path: "/privacy", element: <PrivacyPolicyPage /> },
+  { path: "/terms", element: <TermsOfServicePage /> },
+  { path: "/cookies", element: <CookiePolicyPage /> },
   // Password recovery with an emailed six-digit code: email -> code -> new password (D-37, revised).
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
   { path: "/forgot-password/verify", element: <VerifyResetCodePage /> },

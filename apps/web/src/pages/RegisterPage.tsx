@@ -120,6 +120,13 @@ export function RegisterPage() {
                 </p>
               )}
 
+              <p className="text-xs text-muted-foreground">
+                By creating an account, you agree to the{" "}
+                <Link to="/terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Terms of Service</Link>{" "}
+                and acknowledge the{" "}
+                <Link to="/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.
+              </p>
+
               <Button type="submit" size="lg" className="h-10 w-full" disabled={register.isPending}>
                 {register.isPending ? <LoaderCircle className="animate-spin" /> : <UserPlus />}
                 Create my account

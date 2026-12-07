@@ -30,6 +30,8 @@ export const PERMISSIONS = [
   { key: "reports.view", category: "Workforce development", description: "View and print progress reports", roles: ["Administrator", "Supervisor"] },
   // Self-service
   { key: "self.view", category: "Self-service", description: "Use the self-service pages for one's own records", roles: ["Employee"] },
+  // Privacy & compliance
+  { key: "privacy.manage", category: "Administration", description: "Review and process data-deletion and privacy requests", roles: ["Administrator"] },
 ] as const satisfies readonly { key: string; category: string; description: string; roles: readonly RoleName[] }[];
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];

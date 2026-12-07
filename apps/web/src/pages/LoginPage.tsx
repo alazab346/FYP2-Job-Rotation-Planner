@@ -3,7 +3,7 @@ import { gsap, MOTION_OK, useGSAP } from "@/lib/motion";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Navigate, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { LoaderCircle, LogIn, TimerReset } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -254,6 +254,12 @@ export function LoginPage() {
             </div>
           </div>
           )}
+
+          <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <Link to="/privacy" className="transition-colors hover:text-foreground">Privacy Policy</Link>
+            <Link to="/terms" className="transition-colors hover:text-foreground">Terms of Service</Link>
+            <Link to="/cookies" className="transition-colors hover:text-foreground">Cookie Policy</Link>
+          </nav>
         </div>
       </section>
     </div>

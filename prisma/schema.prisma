@@ -69,8 +69,10 @@ model AppUser {
   executionsCreated   ExecutionRecord[]      @relation("ExecutionCreatedBy")
   executionsUpdated   ExecutionRecord[]      @relation("ExecutionUpdatedBy")
   executionEvents     ExecutionEvent[]
-  passwordResetTokens PasswordResetToken[]
-  sessions            UserSession[]
+  passwordResetTokens  PasswordResetToken[]
+  sessions             UserSession[]
+  privacyRequests      PrivacyRequest[]  @relation("PrivacyRequests")
+  reviewedPrivacyReqs  PrivacyRequest[]  @relation("PrivacyRequestReviewer")
 
   @@map("app_user")
 }
@@ -447,4 +449,29 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_token")
+}
+
+// Privacy & data-deletion requests (compliance). Users submit; administrators review and execute.
+model PrivacyRequest {
+  requestId    Int       @id @default(autoincrement()) @map("request_id")
+  userId       Int       @map("user_id")
+  /// deletion | export | access
+  requestType  String    @map("request_type") @db.VarChar(20)
+  /// pending | approved | completed | rejected
+  status       String    @default("pending") @db.VarChar(20)
+  reason       String?   @db.Text
+  /// Administrator who reviewed the request.
+  reviewedById Int?      @map("reviewed_by_id")
+  reviewNote   String?   @map("review_note") @db.Text
+  reviewedAt   DateTime? @map("reviewed_at")
+  completedAt  DateTime? @map("completed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  user       AppUser  @relation("PrivacyRequests", fields: [userId], references: [userId], onDelete: Restrict)
+  reviewedBy AppUser? @relation("PrivacyRequestReviewer", fields: [reviewedById], references: [userId], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([status])
+  @@map("privacy_request")
 }

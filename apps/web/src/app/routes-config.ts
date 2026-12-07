@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   ListChecks,
   ShieldCheck,
+  ShieldEllipsis,
   SlidersHorizontal,
   Target,
   UserRound,
@@ -100,6 +101,15 @@ export const appPages: AppPage[] = [
     requirements: ["FR-30"],
     permission: "settings.view",
     icon: ShieldCheck,
+    implemented: true,
+  },
+  {
+    path: "/admin/privacy-requests",
+    title: "Privacy requests",
+    description: "Review and process data-deletion, export, and access requests.",
+    requirements: [],
+    permission: "privacy.manage",
+    icon: ShieldEllipsis,
     implemented: true,
   },
 

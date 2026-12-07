@@ -13,6 +13,7 @@ const POLICY: Record<string, string[]> = {
     "users.view", "users.manage", "roles.manage", // user accounts and role assignments
     "master_data.view", "master_data.manage", "settings.view", "settings.manage", // authorised system settings
     "dashboard.view", "reports.view", "planning.view", // view planning results and reports, read-only
+    "privacy.manage", // review and process data-deletion and privacy requests
   ],
   Supervisor: [
     "master_data.view", "dashboard.view", "reports.view",
@@ -61,7 +62,7 @@ describe("default grants on a fresh setup", () => {
     const admin = await grants("Administrator");
     for (const k of ["execution.manage", "competency.assess", "competency.view", "competency.set_target", "planning.generate", "planning.decide", "gaps.view", "self.view"]) expect(admin, k).not.toContain(k);
     const sup = await grants("Supervisor");
-    for (const k of ["users.view", "users.manage", "roles.manage", "settings.view", "settings.manage", "master_data.manage", "self.view"]) expect(sup, k).not.toContain(k);
+    for (const k of ["users.view", "users.manage", "roles.manage", "settings.view", "settings.manage", "master_data.manage", "self.view", "privacy.manage"]) expect(sup, k).not.toContain(k);
     expect(await grants("Employee")).toEqual(["self.view"]);
   });
 
