@@ -14,6 +14,7 @@ import { useAccount, useUpdateAccount } from "@/api/queries";
 import { useAuth } from "@/auth/auth-context";
 import { profileBody, profileSchema, type ProfileValues } from "@/features/users/schemas";
 import { PasswordChangeForm } from "./PasswordChangeForm";
+import { PrivacyDataSection } from "./PrivacyDataSection";
 
 /** D-35: every signed-in user maintains their own details and password. */
 export function MyAccountPage() {
@@ -27,6 +28,7 @@ export function MyAccountPage() {
         title="My account"
         description="Your sign-in details. Changing your password signs you out on every other device."
       />
+      <div className="space-y-6">
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader>
@@ -60,6 +62,8 @@ export function MyAccountPage() {
             <PasswordChangeForm onDone={() => toast.success("Password changed. Other sessions were signed out.")} />
           </CardContent>
         </Card>
+      </div>
+      <PrivacyDataSection />
       </div>
     </>
   );

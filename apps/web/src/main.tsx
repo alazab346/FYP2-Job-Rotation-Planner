@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { router } from "@/app/router";
+import { CookieConsent } from "@/components/CookieConsent";
 import "lenis/dist/lenis.css";
 import "./index.css";
 
@@ -21,6 +22,7 @@ createRoot(document.getElementById("root")!).render(
       <AuthProvider>
         <TooltipProvider>
           <RouterProvider router={router} />
+          <CookieConsent />
           <Toaster theme="light" richColors position="top-right" />
         </TooltipProvider>
       </AuthProvider>

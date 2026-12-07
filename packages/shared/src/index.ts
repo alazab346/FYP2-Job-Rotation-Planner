@@ -225,7 +225,8 @@ export type PermissionKey =
   | "planning.decide"
   | "execution.manage"
   | "reports.view"
-  | "self.view";
+  | "self.view"
+  | "privacy.manage";
 
 export interface PermissionInfo {
   permissionKey: PermissionKey;
@@ -239,6 +240,31 @@ export interface RolePermissions {
   permissionKeys: PermissionKey[];
   /** Keys this role can never lose (Administrator: user and role management). */
   lockedKeys: PermissionKey[];
+}
+
+// ---------------------------------------------------------------- privacy & data requests (compliance)
+
+export type PrivacyRequestType = "deletion" | "export" | "access";
+export type PrivacyRequestStatus = "pending" | "approved" | "completed" | "rejected";
+
+export interface PrivacyRequestView {
+  requestId: number;
+  requestType: PrivacyRequestType;
+  status: PrivacyRequestStatus;
+  reason: string | null;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  reviewedBy: { userId: number; name: string } | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PrivacyRequestAdminView extends PrivacyRequestView {
+  userId: number;
+  userName: string;
+  userEmail: string | null;
+  userRole: string;
 }
 
 // ---------------------------------------------------------------- saved monthly plans (Phase 2, FR-34 to FR-38)

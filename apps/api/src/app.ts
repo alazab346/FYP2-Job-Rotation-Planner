@@ -25,6 +25,7 @@ import { executionRouter } from "./routes/execution.js";
 import { analyticsRouter } from "./routes/analytics.js";
 import { selfServiceRouter } from "./routes/self-service.js";
 import { passwordResetRouter } from "./routes/password-reset.js";
+import { privacyRequestsRouter } from "./routes/privacy-requests.js";
 
 /** `readinessCheck` and `apiRateLimitPerMinute` are replaceable for tests; production uses the configured values. */
 export function createApp({ readinessCheck, apiRateLimitPerMinute }: { readinessCheck?: ReadinessCheck; apiRateLimitPerMinute?: number } = {}) {
@@ -68,6 +69,7 @@ export function createApp({ readinessCheck, apiRateLimitPerMinute }: { readiness
   app.use("/api", analyticsRouter);
   app.use("/api", selfServiceRouter);
   app.use("/api", passwordResetRouter);
+  app.use("/api", privacyRequestsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

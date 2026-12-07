@@ -19,6 +19,7 @@ import * as executionApi from "./execution";
 import * as dashboard from "./dashboard";
 import * as reports from "./reports";
 import * as selfService from "./self-service";
+import * as privacyApi from "./privacy-requests";
 import { authMode, getAuthOptions } from "./auth";
 import type { DateRange } from "@/lib/date-range";
 import type { SavedPlanStatus } from "@job-planner/shared";
@@ -58,6 +59,8 @@ export const queryKeys = {
   execution: (period: string) => ["execution", period] as const,
   progress: ["progress"] as const,
   me: (employeeId: number | null) => ["me", employeeId] as const,
+  privacyRequests: ["privacy-requests"] as const,
+  adminPrivacyRequests: ["admin-privacy-requests"] as const,
 };
 
 /** Real request to the Express API (GET /api/health). */
@@ -388,3 +391,22 @@ export const useDeletionCheck = (id: number | null) =>
   useQuery({ queryKey: ["users", id, "deletion-check"], queryFn: () => users.getDeletionCheck(id!), enabled: id !== null, staleTime: 0 });
 export const useDeleteUser = () =>
   useInvalidatingMutation((id: number) => users.deleteUser(id), [queryKeys.users, queryKeys.employees]);
+
+// ---------------------------------------------------------------- privacy requests (compliance)
+
+export const useMyPrivacyRequests = () =>
+  useQuery({ queryKey: queryKeys.privacyRequests, queryFn: privacyApi.getMyPrivacyRequests });
+export const useSubmitPrivacyRequest = () =>
+  useInvalidatingMutation(
+    ({ requestType, reason }: { requestType: import("@job-planner/shared").PrivacyRequestType; reason?: string }) =>
+      privacyApi.submitPrivacyRequest(requestType, reason),
+    [queryKeys.privacyRequests],
+  );
+export const useAdminPrivacyRequests = (enabled = true) =>
+  useQuery({ queryKey: queryKeys.adminPrivacyRequests, queryFn: privacyApi.getAdminPrivacyRequests, enabled });
+export const useReviewPrivacyRequest = () =>
+  useInvalidatingMutation(
+    ({ requestId, status, reviewNote }: { requestId: number; status: "approved" | "rejected" | "completed"; reviewNote?: string }) =>
+      privacyApi.reviewPrivacyRequest(requestId, status, reviewNote),
+    [queryKeys.adminPrivacyRequests, queryKeys.privacyRequests],
+  );

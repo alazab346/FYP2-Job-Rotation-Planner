@@ -81,6 +81,7 @@ export async function cleanTestData() {
       department,
       scoring_configuration,
       constraint_rule,
+      privacy_request,
       password_reset_token,
       role_permission,
       app_user,
