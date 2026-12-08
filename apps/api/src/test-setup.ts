@@ -83,6 +83,7 @@ export async function cleanTestData() {
       constraint_rule,
       privacy_request,
       password_reset_token,
+      user_session,
       role_permission,
       app_user,
       permission,
@@ -103,7 +104,7 @@ export async function seedTestData() {
     { permissionKey: "settings.manage", category: "Administration", description: "Manage settings", sortOrder: 1 },
   ];
   for (const p of perms) {
-    await testPrisma.permission.create({ data: p });
+    await testPrisma.permission.upsert({ where: { permissionKey: p.permissionKey }, create: p, update: {} });
   }
   await testPrisma.rolePermission.createMany({
     data: [
