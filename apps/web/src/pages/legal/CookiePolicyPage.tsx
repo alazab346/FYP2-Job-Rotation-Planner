@@ -2,7 +2,7 @@ import { LegalPageLayout, Section } from "./LegalPageLayout";
 
 export function CookiePolicyPage() {
   return (
-    <LegalPageLayout title="Cookie Policy" lastUpdated="[EFFECTIVE_DATE]">
+    <LegalPageLayout title="Cookie Policy" lastUpdated="December 9, 2026">
       <p>
         This Cookie Policy explains how the Job Rotation &amp; Multi-Skill Development Planner
         (the "Platform") uses cookies and similar browser storage technologies. This policy
@@ -158,7 +158,7 @@ export function CookiePolicyPage() {
       <Section title="7. Contact">
         <p>
           For questions about this Cookie Policy, contact:{" "}
-          <a href="mailto:[DPO_EMAIL]" className="text-primary underline">[DPO_EMAIL]</a>.
+          <a href="mailto:alazabmohammed00@gmail.com" className="text-primary underline">alazabmohammed00@gmail.com</a>.
         </p>
       </Section>
     </LegalPageLayout>

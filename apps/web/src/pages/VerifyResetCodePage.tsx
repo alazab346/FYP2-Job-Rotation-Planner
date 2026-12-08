@@ -97,7 +97,7 @@ function VerifyForm({ recovery, onResent }: { recovery: RecoveryState; onResent:
   }
 
   return (
-    <div className="grid min-h-svh place-items-center px-4 py-10">
+    <main className="grid min-h-svh place-items-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <BrandLockup tone="dark" />
         <Card>
@@ -200,6 +200,6 @@ function VerifyForm({ recovery, onResent }: { recovery: RecoveryState; onResent:
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

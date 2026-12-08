@@ -64,7 +64,7 @@ function ResetForm({ loginIdentifier, token }: { loginIdentifier: string; token:
   });
 
   return (
-    <div className="grid min-h-svh place-items-center px-4 py-10">
+    <main className="grid min-h-svh place-items-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <BrandLockup tone="dark" />
         <Card>
@@ -105,6 +105,6 @@ function ResetForm({ loginIdentifier, token }: { loginIdentifier: string; token:
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

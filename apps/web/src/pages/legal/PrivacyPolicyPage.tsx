@@ -2,23 +2,26 @@ import { LegalPageLayout, Section } from "./LegalPageLayout";
 
 export function PrivacyPolicyPage() {
   return (
-    <LegalPageLayout title="Privacy Policy" lastUpdated="[EFFECTIVE_DATE]">
+    <LegalPageLayout title="Privacy Policy" lastUpdated="December 9, 2026">
       <p>
-        This Privacy Policy describes how <strong>[COMPANY_LEGAL_NAME]</strong> ("we", "us", "our")
-        collects, uses, stores and protects personal data through the Job Rotation &amp; Multi-Skill
-        Development Planner (the "Platform"). This Platform is an internal workforce-planning tool
-        deployed as an academic pilot project for HICOM Engineering.
+        This Privacy Policy describes how the FYP2 (CCC3013 Group 12) project team ("we", "us",
+        "our") collects, uses, stores and protects personal data through the Job Rotation &amp;
+        Multi-Skill Development Planner (the "Platform"). This Platform is an internal
+        workforce-planning tool deployed as an academic pilot project developed for HICOM Engineering.
       </p>
 
       <Section title="1. Data controller">
         <p>
-          The data controller for the personal data processed through this Platform is:
+          This Platform is an academic pilot developed for HICOM Engineering. The organisation
+          legally responsible for the personal data processed through it (the data controller) is
+          pending confirmation, and no legal data-controller role is asserted for HICOM Engineering
+          in this policy. Responsible organisation and contact details:
         </p>
         <address className="not-italic rounded-md border bg-muted/50 px-4 py-3">
-          <strong>[COMPANY_LEGAL_NAME]</strong><br />
-          [COMPANY_ADDRESS]<br />
+          Responsible organisation (pending confirmation): [REGISTERED_ENTITY_NAME]<br />
+          Address: [COMPANY_ADDRESS]<br />
           Data Protection Officer: [DPO_NAME]<br />
-          Email: <a href="mailto:[DPO_EMAIL]" className="text-primary underline">[DPO_EMAIL]</a>
+          Privacy contact: <a href="mailto:alazabmohammed00@gmail.com" className="text-primary underline">alazabmohammed00@gmail.com</a>
         </address>
       </Section>
 
@@ -70,21 +73,14 @@ export function PrivacyPolicyPage() {
       </Section>
 
       <Section title="4. Legal basis for processing">
-        <p>We process personal data on the following legal bases:</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <strong>Legitimate interest</strong> — Operating an internal workforce-planning system
-            to improve employee skills and operational coverage.
-          </li>
-          <li>
-            <strong>Contractual necessity</strong> — Managing your employment-related competency
-            records as part of the employer-employee relationship.
-          </li>
-          <li>
-            <strong>Legal obligation</strong> — Maintaining audit trails where required by
-            applicable law or regulation.
-          </li>
-        </ul>
+        <p>
+          Personal data is processed only to operate this academic pilot for the purposes
+          described in section 3. The legal basis for that processing has not been formally
+          determined: it depends on the organisation legally responsible for the data (pending
+          confirmation, see section 1) and on applicable law. This policy does not assert an
+          employment contract, a legal obligation or an established data-controller role. The
+          legal basis will be confirmed once the responsible organisation is identified.
+        </p>
       </Section>
 
       <Section title="5. Data storage and security">
@@ -100,10 +96,11 @@ export function PrivacyPolicyPage() {
 
       <Section title="6. Data retention">
         <p>
-          Personal data is retained for as long as the associated account is active and for
-          [RETENTION_PERIOD] after account deactivation, unless a longer retention period is
-          required by law. Audit records (assessments, decisions, execution events) are retained
-          for the operational life of the planning system to support historical analysis.
+          Personal data is retained only for as long as it is needed for the legitimate purposes
+          described in this policy and to meet applicable legal obligations. No fixed retention
+          period has been set for this pilot. Audit records (assessments, decisions, execution
+          events) are kept only as long as they are needed to support traceability and
+          accountability, and are not retained indefinitely.
         </p>
         <p>
           Expired password-reset tokens and revoked sessions are cleaned up automatically.
@@ -138,12 +135,12 @@ export function PrivacyPolicyPage() {
           <li><strong>Access</strong> — request a summary of the personal data held about you.</li>
           <li><strong>Rectification</strong> — correct inaccurate or incomplete data (via your Account settings or by contacting an Administrator).</li>
           <li><strong>Deletion</strong> — request removal of your personal data, subject to legitimate retention requirements.</li>
-          <li><strong>Objection</strong> — object to processing based on legitimate interest.</li>
+          <li><strong>Objection</strong> — object to the processing of your personal data where applicable law gives you that right.</li>
           <li><strong>Portability</strong> — request a copy of your data in a structured format.</li>
         </ul>
         <p>
           To exercise these rights, submit a request through your Account settings
-          (Account → Privacy &amp; Data) or contact <a href="mailto:[DPO_EMAIL]" className="text-primary underline">[DPO_EMAIL]</a>.
+          (Account → Privacy &amp; Data) or contact <a href="mailto:alazabmohammed00@gmail.com" className="text-primary underline">alazabmohammed00@gmail.com</a>.
           All requests are reviewed and processed manually by an Administrator. The Platform
           does not perform automated data deletion or export; each request is handled on a
           case-by-case basis and you will be informed of the outcome.
@@ -168,7 +165,7 @@ export function PrivacyPolicyPage() {
       <Section title="11. Contact">
         <p>
           For privacy-related questions or concerns, contact us at:{" "}
-          <a href="mailto:[DPO_EMAIL]" className="text-primary underline">[DPO_EMAIL]</a>.
+          <a href="mailto:alazabmohammed00@gmail.com" className="text-primary underline">alazabmohammed00@gmail.com</a>.
         </p>
       </Section>
     </LegalPageLayout>

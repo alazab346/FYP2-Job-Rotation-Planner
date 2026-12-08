@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useMyPrivacyRequests, useSubmitPrivacyRequest } from "@/api/queries";
 import { notifyError } from "@/components/crud/hooks";
+import { draftText, emptyDraft, withText, type ReasonDraft } from "@/lib/privacy-draft";
 
 const REQUEST_LABELS: Record<PrivacyRequestType, { label: string; icon: typeof Trash2; description: string }> = {
   deletion: { label: "Data deletion", icon: Trash2, description: "Request removal of your personal data." },
@@ -36,7 +37,8 @@ export function PrivacyDataSection() {
   const requests = useMyPrivacyRequests();
   const submit = useSubmitPrivacyRequest();
   const [selected, setSelected] = useState<PrivacyRequestType | null>(null);
-  const [reason, setReason] = useState("");
+  const [draft, setDraft] = useState<ReasonDraft>(emptyDraft);
+  const reason = draftText(draft, selected);
 
   function handleSubmit() {
     if (!selected) return;
@@ -46,7 +48,7 @@ export function PrivacyDataSection() {
         onSuccess: () => {
           toast.success("Privacy request submitted. An administrator will review it.");
           setSelected(null);
-          setReason("");
+          setDraft(emptyDraft);
         },
         onError: notifyError,
       },
@@ -88,7 +90,7 @@ export function PrivacyDataSection() {
                 <Textarea
                   id="privacy-reason"
                   value={reason}
-                  onChange={(e) => setReason(e.target.value)}
+                  onChange={(e) => setDraft(withText(selected, e.target.value))}
                   maxLength={2000}
                   rows={3}
                   placeholder="Describe your request..."

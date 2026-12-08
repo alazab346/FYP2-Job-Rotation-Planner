@@ -6,7 +6,7 @@ import { useAuth } from "@/auth/auth-context";
 export function NoAccessPage() {
   const { user, logout } = useAuth();
   return (
-    <div className="grid min-h-svh place-items-center px-4">
+    <main className="grid min-h-svh place-items-center px-4">
       <div className="max-w-md space-y-4 text-center">
         <ShieldOff className="mx-auto size-10 text-muted-foreground" />
         <h1 className="text-xl font-bold">No access yet</h1>
@@ -18,6 +18,6 @@ export function NoAccessPage() {
           Sign out
         </Button>
       </div>
-    </div>
+    </main>
   );
 }
