@@ -12,6 +12,20 @@ function readSource(file: string) {
   return readFileSync(resolve(LEGAL_DIR, file), "utf-8");
 }
 
+// ---------------------------------------------------------------- Draft status (shared layout)
+describe("legal pages are labelled as academic-pilot drafts", () => {
+  const layout = readSource("LegalPageLayout.tsx");
+  it("the shared layout shows an academic-pilot draft notice on every legal page", () => {
+    expect(layout).toContain('role="note"');
+    expect(layout).toContain("Academic pilot draft.");
+    expect(layout.replace(/\s+/g, " ")).toContain("not a finalised legal policy of any organisation");
+    expect(layout.replace(/\s+/g, " ")).toContain("still to be confirmed");
+  });
+  it.each(["PrivacyPolicyPage.tsx", "TermsOfServicePage.tsx", "CookiePolicyPage.tsx"])("%s renders through the shared layout", (file) => {
+    expect(readSource(file)).toContain("<LegalPageLayout");
+  });
+});
+
 // ---------------------------------------------------------------- Privacy Policy
 describe("PrivacyPolicyPage content", () => {
   const src = readSource("PrivacyPolicyPage.tsx");
@@ -63,23 +77,54 @@ describe("PrivacyPolicyPage content", () => {
     expect(src).toContain("Account → Privacy &amp; Data");
   });
 
-  it("includes all required placeholders", () => {
+  it("keeps unresolved organisational details as visible placeholders", () => {
     for (const ph of [
-      "[COMPANY_LEGAL_NAME]",
+      "[REGISTERED_ENTITY_NAME]",
       "[COMPANY_ADDRESS]",
       "[DPO_NAME]",
-      "[DPO_EMAIL]",
       "[HOSTING_DESCRIPTION]",
-      "[RETENTION_PERIOD]",
       "[SMTP_PROVIDER_NAME]",
-      "[EFFECTIVE_DATE]",
     ]) {
       expect(src, `missing placeholder ${ph}`).toContain(ph);
     }
   });
 
-  it("does not invent company details", () => {
-    expect(src).not.toMatch(/Acme|Example Corp|123 Main St|john@/i);
+  it("uses the confirmed organisation, privacy contact and effective date", () => {
+    expect(src).toContain("HICOM Engineering");
+    expect(src).toContain("alazabmohammed00@gmail.com");
+    expect(src).toContain('lastUpdated="December 9, 2026"');
+    for (const resolved of ["[COMPANY_LEGAL_NAME]", "[DPO_EMAIL]", "[EFFECTIVE_DATE]", "[RETENTION_PERIOD]"]) {
+      expect(src, `${resolved} should be resolved`).not.toContain(resolved);
+    }
+  });
+
+  it("does not assert HICOM Engineering as the data controller; responsible organisation is pending confirmation", () => {
+    expect(src).toMatch(/pending\s+confirmation/);
+    expect(src).toMatch(/no\s+legal\s+data-controller\s+role\s+is\s+asserted\s+for\s+HICOM\s+Engineering/);
+    expect(src).not.toMatch(/describes how\s+<strong>HICOM/);
+    expect(src).not.toMatch(/<strong>HICOM Engineering<\/strong><br/);
+    expect(src).toMatch(/academic\s+pilot\s+project\s+developed\s+for\s+HICOM\s+Engineering/);
+  });
+
+  it("section 4 asserts no employment contract, legal obligation or established controller role", () => {
+    expect(src).not.toMatch(/employer-employee/i);
+    expect(src).not.toMatch(/Contractual necessity/i);
+    expect(src).not.toMatch(/<strong>Legal obligation<\/strong>/);
+    expect(src).not.toMatch(/<strong>Legitimate interest<\/strong>/);
+    expect(src).not.toMatch(/based on legitimate interest/i);
+    expect(src).toMatch(/legal\s+basis\s+for\s+that\s+processing\s+has\s+not\s+been\s+formally\s+determined/);
+    expect(src).toContain("This policy does not assert an");
+  });
+
+  it("uses a qualified retention statement without a fixed or indefinite period", () => {
+    expect(src).toContain("only for as long as it is needed");
+    expect(src).toContain("applicable legal obligations");
+    expect(src).toContain("not retained indefinitely");
+    expect(src).not.toMatch(/\b\d+\s+(days|months|years)\b.*after account deactivation/i);
+  });
+
+  it("does not claim a registered legal identity or invent company details", () => {
+    expect(src).not.toMatch(/Acme|Example Corp|123 Main St|john@|Sdn\.?\s*Bhd|Berhad|registered in Malaysia/i);
   });
 });
 
@@ -115,19 +160,44 @@ describe("TermsOfServicePage content", () => {
     expect(src).toContain('href="/privacy"');
   });
 
-  it("includes all required placeholders", () => {
-    for (const ph of [
-      "[COMPANY_LEGAL_NAME]",
-      "[GOVERNING_JURISDICTION]",
-      "[DPO_EMAIL]",
-      "[EFFECTIVE_DATE]",
-    ]) {
-      expect(src, `missing placeholder ${ph}`).toContain(ph);
+  it("uses the confirmed organisation, jurisdiction, contact and effective date", () => {
+    expect(src).toContain("HICOM Engineering");
+    expect(src).toContain("laws of Malaysia");
+    expect(src).toContain("courts of Malaysia");
+    expect(src).toContain("alazabmohammed00@gmail.com");
+    expect(src).toContain('lastUpdated="December 9, 2026"');
+    for (const resolved of ["[COMPANY_LEGAL_NAME]", "[GOVERNING_JURISDICTION]", "[DPO_EMAIL]", "[EFFECTIVE_DATE]"]) {
+      expect(src, `${resolved} should be resolved`).not.toContain(resolved);
     }
   });
 
-  it("does not invent jurisdiction or company details", () => {
-    expect(src).not.toMatch(/Malaysia|United States|England|Delaware/i);
+  it("describes the Platform as an academic pilot developed for HICOM Engineering, not operated by it", () => {
+    expect(src).toMatch(/academic\s+pilot\s+developed\s+for/);
+    expect(src).not.toMatch(/operated\s+by/i);
+  });
+
+  it("makes no unsupported ownership claims and states the pilot position neutrally", () => {
+    expect(src).not.toMatch(/belongs to/i);
+    expect(src).not.toMatch(/are the intellectual property/i);
+    expect(src).toContain("have not been formally established");
+    expect(src).toContain("synthetic demonstration data");
+  });
+
+  it("makes no blanket liability exclusion or invented warranty disclaimer", () => {
+    expect(src).not.toMatch(/shall not be liable/i);
+    expect(src).not.toMatch(/fullest extent permitted/i);
+    expect(src).not.toMatch(/without warranties of any kind/i);
+    expect(src).toContain("academic pilot prototype");
+    expect(src).toMatch(/cannot\s+be\s+excluded\s+or\s+limited\s+under\s+applicable\s+law/);
+  });
+
+  it("does not refer to a retention schedule that no longer exists", () => {
+    expect(src).not.toContain("retention\n            schedule");
+    expect(src).not.toMatch(/retention\s+schedule/);
+  });
+
+  it("does not claim a registered legal identity or any other jurisdiction", () => {
+    expect(src).not.toMatch(/Sdn\.?\s*Bhd|Berhad|United States|England|Delaware/i);
   });
 });
 
@@ -170,6 +240,13 @@ describe("CookiePolicyPage content", () => {
 
   it("links to the Privacy Policy", () => {
     expect(src).toContain('href="/privacy"');
+  });
+
+  it("uses the confirmed privacy contact and effective date", () => {
+    expect(src).toContain("alazabmohammed00@gmail.com");
+    expect(src).toContain('lastUpdated="December 9, 2026"');
+    expect(src).not.toContain("[DPO_EMAIL]");
+    expect(src).not.toContain("[EFFECTIVE_DATE]");
   });
 });
 
