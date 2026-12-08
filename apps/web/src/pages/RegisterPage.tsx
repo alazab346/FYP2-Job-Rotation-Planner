@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Link, useNavigate } from "react-router";
 import { ArrowLeft, LoaderCircle, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { AuthHeading } from "@/components/auth-ui";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/FormField";
 import { BrandLockup } from "@/components/layout/BrandLockup";
@@ -49,12 +50,12 @@ export function RegisterPage() {
   // Fail closed: unless the server confirms that registration is enabled, no form is offered.
   if (!options.data?.selfRegistration)
     return (
-      <div className="flex min-h-svh items-center justify-center px-4 py-10">
+      <main className="flex min-h-svh items-center justify-center px-4 py-10">
         <div className="w-full max-w-md space-y-6">
           <BrandLockup tone="dark" />
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl font-bold">Accounts are created by your administrator</CardTitle>
+              <AuthHeading>Accounts are created by your administrator</AuthHeading>
               <CardDescription>
                 {options.isPending ? "Checking whether self-service registration is available…" : "Self-service registration is not available. Ask your administrator to create your account."}
               </CardDescription>
@@ -69,11 +70,11 @@ export function RegisterPage() {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </main>
     );
 
   return (
-    <div className="flex min-h-svh items-center justify-center px-4 py-10">
+    <main className="flex min-h-svh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <BrandLockup tone="dark" />
         <Card>
@@ -81,7 +82,7 @@ export function RegisterPage() {
             <div className="mb-2 grid size-10 place-items-center rounded-lg bg-accent text-accent-foreground">
               <UserPlus className="size-5" />
             </div>
-            <CardTitle className="text-xl font-bold">Self-service registration</CardTitle>
+            <AuthHeading>Self-service registration</AuthHeading>
             <CardDescription>
               Create your account using the employee number and name on your existing employee record. Ask your
               administrator if you don't know your employee number.
@@ -141,6 +142,6 @@ export function RegisterPage() {
           </Link>
         </Button>
       </div>
-    </div>
+    </main>
   );
 }

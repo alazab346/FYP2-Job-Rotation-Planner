@@ -6,11 +6,11 @@ import { z } from "zod";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { LoaderCircle, LogIn, TimerReset } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandLockup } from "@/components/layout/BrandLockup";
-import { AuthLink } from "@/components/auth-ui";
+import { AuthHeading, AuthLink } from "@/components/auth-ui";
 import { homePathFor, useAuth } from "@/auth/auth-context";
 import { authMode, showDemoAccounts } from "@/api/auth";
 import { useAuthOptions } from "@/api/queries";
@@ -122,9 +122,9 @@ export function LoginPage() {
         <BrandLockup />
         <div data-intro="brand" className="max-w-md">
           <p className="mb-3 text-xs font-bold tracking-[0.14em] text-sidebar-primary">WORKFORCE INTELLIGENCE</p>
-          <h1 className="text-4xl leading-tight font-extrabold text-white">
+          <p className="font-heading text-4xl leading-tight font-extrabold tracking-normal text-balance text-white">
             Job Rotation &amp; Multi-Skill Development Planner
-          </h1>
+          </p>
           <p className="mt-4 text-sidebar-foreground/80">
             Turn the employee × process skill matrix into ranked, constraint-checked monthly training and job-rotation
             recommendations, reviewed by supervisors.
@@ -136,13 +136,13 @@ export function LoginPage() {
         <div className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border-[40px] border-white/5" />
       </section>
 
-      <section className="flex items-center justify-center px-4 py-10 sm:px-8">
+      <main className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div data-intro="card" className="w-full max-w-md space-y-6">
           <BrandLockup tone="dark" className="lg:hidden" />
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl font-bold">Sign in</CardTitle>
+              <AuthHeading>Sign in</AuthHeading>
               <CardDescription>Use your planner account to continue.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -261,7 +261,7 @@ export function LoginPage() {
             <Link to="/cookies" className="transition-colors hover:text-foreground">Cookie Policy</Link>
           </nav>
         </div>
-      </section>
+      </main>
     </div>
   );
 }
