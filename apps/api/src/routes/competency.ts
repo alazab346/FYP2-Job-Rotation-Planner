@@ -1,6 +1,6 @@
 // Competency matrix and assessments (FR-13, FR-14, FR-16, FR-18 to FR-22).
 //
-// Rules (AGENTS.md rules 7 and 15):
+// Rules (ENGINEERING_RULES.md rules 7 and 15):
 //  - levels are 0-4;
 //  - the current level changes ONLY through a recorded assessment, and the
 //    newest assessment (by date, then id) decides it;

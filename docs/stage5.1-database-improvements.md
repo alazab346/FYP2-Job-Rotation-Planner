@@ -9,7 +9,7 @@
 
 ### A-04: Score Breakdown Fields on CandidateAction (NFR-2 Traceability)
 
-**Requirement:** AGENTS.md §4 and NFR-2 require "every candidate stores its score breakdown". The Stage 5 audit found that only the composite `priorityScore` was stored. The four weighted components were missing.
+**Requirement:** ENGINEERING_RULES.md §4 and NFR-2 require "every candidate stores its score breakdown". The Stage 5 audit found that only the composite `priorityScore` was stored. The four weighted components were missing.
 
 **Implementation:** Four nullable `Float` fields added to `CandidateAction`:
 

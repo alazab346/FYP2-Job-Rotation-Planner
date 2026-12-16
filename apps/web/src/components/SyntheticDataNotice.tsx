@@ -1,6 +1,6 @@
 import { Info } from "lucide-react";
 
-/** AGENTS.md rule 11: never present generated data as real HICOM information. */
+/** ENGINEERING_RULES.md rule 11: never present generated data as real HICOM information. */
 export function SyntheticDataNotice() {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-l-4 border-l-info bg-card px-4 py-3">

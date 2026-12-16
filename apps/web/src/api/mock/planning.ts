@@ -1,7 +1,7 @@
 // PROVISIONAL MOCK PLANNER: a stand-in for packages/planner-engine so the
 // planning screens can be built. It follows the FYP1 method (weighted
 // priority score -> hard-constraint filter -> greedy selection) but is NOT the
-// tested engine (AGENTS.md rule 16). Replace with the engine via the API.
+// tested engine (ENGINEERING_RULES.md rule 16). Replace with the engine via the API.
 
 import type {
   ActionConstraintCheck,

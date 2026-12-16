@@ -8,7 +8,7 @@ Related: [dataset-comparison.md](dataset-comparison.md) (ALWABP instance compari
 
 | Source | Status |
 | --- | --- |
-| `AGENTS.md`, `CLAUDE.md`, `docs/TECH_STACK.md`, `docs/requirements.md` | read |
+| `AGENTS.md` (now `docs/ENGINEERING_RULES.md`), `CLAUDE.md` (assistant note, not distributed), `docs/TECH_STACK.md`, `docs/requirements.md` | read |
 | FYP1 report PDF (`fyp1-files/`) | text extracted and read (Ch. 3.1 to 3.5, Tables 3.1 to 3.4). **The ERD (Figure 3.5) and class diagram (Figure 3.4) are images; they could not be rendered here (no PDF renderer installed). Entity names below come from the report's prose. Exact ERD attributes are therefore not verified.** |
 
 ## 2. Inventory

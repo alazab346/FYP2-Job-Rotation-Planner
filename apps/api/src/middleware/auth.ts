@@ -1,4 +1,4 @@
-// Authentication and authorisation (FR-1, FR-2, FR-17; AGENTS.md rule 13).
+// Authentication and authorisation (FR-1, FR-2, FR-17; ENGINEERING_RULES.md rule 13).
 // The server is the enforcement point; the web app's checks are navigation only.
 import type { NextFunction, Request, Response } from "express";
 import { config } from "../config.js";

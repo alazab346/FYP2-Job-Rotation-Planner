@@ -626,7 +626,7 @@ export interface AssessmentInput {
 }
 
 /**
- * POST /api/assessments (Supervisor), FR-21/FR-22 (AGENTS.md rule 15):
+ * POST /api/assessments (Supervisor), FR-21/FR-22 (ENGINEERING_RULES.md rule 15):
  * insert the assessment AND update competency.current_level together.
  * In the real API this is one database transaction.
  */

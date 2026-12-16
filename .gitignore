@@ -41,7 +41,14 @@ Thumbs.db
 # Editor and local tool settings: personal, never committed
 .idea/
 .vscode/
-.claude/settings.local.json
+
+# Local-only AI-assistant configuration, instructions and session artifacts (never part of the source distribution)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.cursor/
+.codex/
+.aider*
 
 # Datasets: original downloads and raw source data are not committed by default
 datasets/*.zip
@@ -55,7 +62,7 @@ datasets/processed/*
 datasets/seed/*
 !datasets/seed/.gitkeep
 
-# Private academic reference documents (FYP1 report, TECH_STACK.md)
+# Private academic reference documents (the FYP1 report and a local summary of it; docs/TECH_STACK.md is tracked)
 fyp1-files/
 FYP1_REQUIREMENTS_SUMMARY.md
 

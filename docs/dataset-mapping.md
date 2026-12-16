@@ -476,7 +476,7 @@ SCORING_CONFIGURATION is not generated: the weights are an open HICOM placeholde
 - **Test accounts:** `app_user` 1 (Administrator) and 2 (Supervisor) are marked as test accounts, with no linked employee (EMPLOYEE.userId stays NULL).
 - **Passwords:** none appear in any CSV. `prisma/seed.ts` will hash a development password from an environment variable when the seed phase is implemented. That variable will then be added to `.env.example` and TECH_STACK §11; nothing changes now.
 - **Explicit keys:** inserting fixed integer keys works with Prisma `createMany` on PostgreSQL. The seed must then advance each identity sequence past its maximum key, or later application inserts will collide.
-- **Naming:** Prisma camelCase fields map to the snake_case tables and columns (AGENTS.md §9).
+- **Naming:** Prisma camelCase fields map to the snake_case tables and columns (ENGINEERING_RULES.md §9).
 
 ## 11. Validation (all executable from the CSVs alone)
 

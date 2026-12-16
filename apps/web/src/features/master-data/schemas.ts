@@ -1,5 +1,5 @@
 // Client-side form validation (React Hook Form + Zod). The API repeats the
-// same checks on the server (AGENTS.md §7); these are for fast feedback.
+// same checks on the server (ENGINEERING_RULES.md §7); these are for fast feedback.
 import { z } from "zod";
 
 const name = (label: string) =>

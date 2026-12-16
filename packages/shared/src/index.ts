@@ -1,14 +1,14 @@
-// Shared domain types (TECH_STACK.md §7, AGENTS.md §3).
+// Shared domain types (TECH_STACK.md §7, ENGINEERING_RULES.md §3).
 // Entity and field names follow the FYP1 ERD (report Figure 3.5) so the
 // Prisma schema, the API and the web app all speak the same language.
 // Types only: no runtime code, so the web app can import them freely.
 
 export type RoleName = "Administrator" | "Supervisor" | "Employee";
 
-/** Competency scale 0–4 (AGENTS.md rule 7). */
+/** Competency scale 0–4 (ENGINEERING_RULES.md rule 7). */
 export type CompetencyLevel = 0 | 1 | 2 | 3 | 4;
 
-/** Every generated pilot record is synthetic (AGENTS.md rules 10–11). */
+/** Every generated pilot record is synthetic (ENGINEERING_RULES.md rules 10–11). */
 export type DataOrigin = "synthetic" | "hicom";
 
 export type AccountStatus = "active" | "inactive";
