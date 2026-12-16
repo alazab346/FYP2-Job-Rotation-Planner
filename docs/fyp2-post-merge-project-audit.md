@@ -79,7 +79,7 @@ PR #1 was our dataset + database work (4 commits). PR #2 was the teammate's fron
 ├── docs/                         TECH_STACK, requirements, architecture, decisions, ERD, stage reports, licence audit, dataset docs
 ├── .github/workflows/ci.yml     CI: shared build → lint → web build → api build
 ├── docker-compose.yml            Optional PostgreSQL (untested)
-└── configuration files           package.json, pnpm-workspace.yaml, tsconfig.json, .env.example, .gitignore, AGENTS.md, CLAUDE.md
+└── configuration files           package.json, pnpm-workspace.yaml, tsconfig.json, .env.example, .gitignore, AGENTS.md (now docs/ENGINEERING_RULES.md), CLAUDE.md (not distributed)
 ```
 
 ---

@@ -104,7 +104,7 @@ async function main() {
 
   // 4. Baseline assessment references
   console.log("\n--- Baseline assessments ---");
-  // AGENTS.md rule 15: the newest assessment (by date, then id) decides the current level.
+  // ENGINEERING_RULES.md rule 15: the newest assessment (by date, then id) decides the current level.
   const assessmentMismatch: Array<{ cnt: bigint }> = await prisma.$queryRaw`
     SELECT COUNT(*) as cnt FROM competency c
     JOIN LATERAL (

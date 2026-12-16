@@ -9,6 +9,7 @@
 .vscode
 .idea
 .claude
+CLAUDE.md
 # Secrets and local configuration
 .env
 .env.*
@@ -25,6 +26,5 @@ FYP1_REQUIREMENTS_SUMMARY.md
 **/*.sql.gz
 **/*.csv
 **/*.pdf
-prompts
 docs
 tests

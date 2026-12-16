@@ -1,4 +1,4 @@
-// AGENTS.md rule 16: the first engine test is the worked example (FYP1 Table 3.1, 3 employees × 3 processes).
+// ENGINEERING_RULES.md rule 16: the first engine test is the worked example (FYP1 Table 3.1, 3 employees × 3 processes).
 // Process parameters, needs and weights are the synthetic values recorded with the hand calculation in
 // docs/decisions.md ("Worked example"). A = 1, B = 2, C = 3.
 import { describe, expect, it } from "vitest";

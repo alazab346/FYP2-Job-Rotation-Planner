@@ -19,7 +19,7 @@
 
 | # | Issue | Severity | Recommendation |
 |---|-------|----------|----------------|
-| A-04 | **CandidateAction lacks score-breakdown fields.** AGENTS.md §4 and NFR-2 (traceability) require "every candidate stores its score breakdown". The current schema stores only `priorityScore` (composite Float). The four components (gap, backupRisk, criticality, need) are not stored, so a supervisor cannot see *why* a candidate was ranked where it is. | High | Add four Float fields: `gapComponent`, `backupRiskComponent`, `criticalityComponent`, `needComponent`. This is an ERD extension; **do not apply without approval**. |
+| A-04 | **CandidateAction lacks score-breakdown fields.** ENGINEERING_RULES.md §4 and NFR-2 (traceability) require "every candidate stores its score breakdown". The current schema stores only `priorityScore` (composite Float). The four components (gap, backupRisk, criticality, need) are not stored, so a supervisor cannot see *why* a candidate was ranked where it is. | High | Add four Float fields: `gapComponent`, `backupRiskComponent`, `criticalityComponent`, `needComponent`. This is an ERD extension; **do not apply without approval**. |
 | A-05 | **SupervisorDecision lacks `decidedByUserId`.** There is no FK recording which user (supervisor) made the decision. The application session tracks the current user, but the database has no permanent audit trail for this. | Medium | Add `decidedByUserId Int @map("decided_by_user_id")` with FK to `app_user.user_id`. **Do not apply without approval.** |
 
 ### 1.3 Hardening recommendations (non-blocking)
@@ -150,7 +150,7 @@ Note: `prisma migrate dev` requires `CREATEDB` permission for its shadow databas
 
 ### Gaps requiring approval (A-04, A-05)
 
-**A-04: CandidateAction score breakdown.** AGENTS.md §4 states: "Every candidate stores a score breakdown and constraint-check results (NFR-2 traceability)." The constraint-check results are stored (via `ActionConstraintCheck`), but the score breakdown is not — only the composite `priorityScore` is present. To comply, four additional Float columns are needed: `gapComponent`, `backupRiskComponent`, `criticalityComponent`, `needComponent`. This is the smallest correction that satisfies NFR-2. **Requires approval before migration.**
+**A-04: CandidateAction score breakdown.** ENGINEERING_RULES.md §4 states: "Every candidate stores a score breakdown and constraint-check results (NFR-2 traceability)." The constraint-check results are stored (via `ActionConstraintCheck`), but the score breakdown is not — only the composite `priorityScore` is present. To comply, four additional Float columns are needed: `gapComponent`, `backupRiskComponent`, `criticalityComponent`, `needComponent`. This is the smallest correction that satisfies NFR-2. **Requires approval before migration.**
 
 **A-05: SupervisorDecision decidedByUserId.** The ERD does not show a `decidedByUserId` field. For a complete audit trail, a FK to `app_user.user_id` recording which supervisor made each decision would be valuable. This is less urgent than A-04 (the application can derive it from session context), but the database lacks a permanent record. **Requires approval before migration.**
 

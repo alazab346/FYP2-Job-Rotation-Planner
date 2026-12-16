@@ -20,7 +20,7 @@ export interface Candidate {
 export const ACTION_TYPES: readonly ActionType[] = ["job_rotation", "training"];
 const ACTION_ORDER: Record<ActionType, number> = { job_rotation: 0, training: 1 };
 
-/** AGENTS.md rule 5: priority desc, gap desc, criticality desc, employee id asc; then process id asc, rotation first. */
+/** ENGINEERING_RULES.md rule 5: priority desc, gap desc, criticality desc, employee id asc; then process id asc, rotation first. */
 export function comparePriority(a: Omit<Candidate, "priorityRank">, b: Omit<Candidate, "priorityRank">): number {
   return (
     b.score.total - a.score.total ||

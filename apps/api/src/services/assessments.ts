@@ -1,4 +1,4 @@
-// Recording competency assessments (FR-16, FR-40; AGENTS.md rules 7 and 15). The single place where a
+// Recording competency assessments (FR-16, FR-40; ENGINEERING_RULES.md rules 7 and 15). The single place where a
 // competency's current level changes. Used by POST /api/assessments and by execution reassessment.
 //
 // - Levels are 0-4 and the newest assessment (by date, then id) decides the current level, so a back-dated

@@ -1,4 +1,4 @@
-// SYNTHETIC DEMONSTRATION DATA (AGENTS.md rules 10–11).
+// SYNTHETIC DEMONSTRATION DATA (ENGINEERING_RULES.md rules 10–11).
 // Not HICOM Engineering information. Names, levels and settings are invented
 // for the academic pilot and will be replaced by the database seed
 // (datasets/seed -> prisma/seed.ts) once the backend exists.
@@ -55,7 +55,7 @@ export const DEMO_PASSWORD: string = __MOCK_DEMO_PASSWORD__;
 
 /**
  * Mock only: plain-text passwords keyed by userId. The real API stores
- * argon2/bcrypt hashes and never returns them (AGENTS.md §7).
+ * argon2/bcrypt hashes and never returns them (ENGINEERING_RULES.md §7).
  */
 export const passwords: Record<number, string> = {
   1: DEMO_PASSWORD,
@@ -196,7 +196,7 @@ export const assessments: CompetencyAssessment[] = competencies
   .map((row, i) => ({ assessmentId: i + 1, ...row }));
 
 /**
- * Qualified-backup threshold (provisionally 3, AGENTS.md rule 9: configurable,
+ * Qualified-backup threshold (provisionally 3, ENGINEERING_RULES.md rule 9: configurable,
  * never hard-coded). The ERD has no field for it yet: open question, see
  * docs/decisions.md.
  */

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-// Competency scale 0–4 (AGENTS.md rule 7) and the derived values the UI shows.
+// Competency scale 0–4 (ENGINEERING_RULES.md rule 7) and the derived values the UI shows.
 // Gap and coverage are calculated, never stored (TECH_STACK.md §8).
 
 export const LEVELS = [

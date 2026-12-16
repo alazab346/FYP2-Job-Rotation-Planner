@@ -5,7 +5,7 @@ import { restoreSession, signIn, signOut } from "@/api/auth";
 import { AuthContext, type AuthContextValue } from "./auth-context";
 
 // The session lives in an httpOnly JWT cookie set by the API (TECH_STACK.md §3);
-// the server enforces every role check (AGENTS.md rule 13). The client-side
+// the server enforces every role check (ENGINEERING_RULES.md rule 13). The client-side
 // checks are for navigation only.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);

@@ -1,14 +1,14 @@
-# AGENTS.md — Instructions for AI Coding Agents
+# Engineering Rules
 
-Central instruction file for every AI agent (Claude Code, Codex, etc.) working in this repository. Humans should follow it too.
+The project rules that every contributor follows. They were originally written as the instruction file for the AI coding assistants used during development (see the AI-assistance disclosure in the root README) and apply equally to human contributors. Rule and section numbers are unchanged, because code comments and documents cite them (for example "ENGINEERING_RULES.md rule 5").
 
 ## 0. Read before you implement anything
 
-Before implementing **any** feature, an agent MUST read, in this order:
+Before implementing **any** feature, read, in this order:
 
-1. `AGENTS.md` (this file)
+1. `docs/ENGINEERING_RULES.md` (this file)
 2. `docs/TECH_STACK.md` — authoritative technical specification
-3. The relevant sections of the FYP1 report, `fyp1-files/CCC3013_Group12_Project_Report_pdf.pdf` — authoritative for requirements, scope, methodology and ERD
+3. The relevant sections of the FYP1 report (`CCC3013_Group12_Project_Report_pdf.pdf`, a university submission that is not distributed with this repository) — authoritative for requirements, scope, methodology and ERD
 
 If something is missing or unclear, **document it as an open question** (`docs/decisions.md`) and ask. Do not invent a decision.
 
@@ -42,7 +42,7 @@ packages/shared/       TypeScript types + Zod schemas used by every package
 packages/planner-engine/  pure TypeScript planning engine
 prisma/                schema.prisma, migrations/, seed.ts (later phases)
 datasets/              original downloads (untouched) + raw/ processed/ seed/ scripts/ fixtures/
-fyp1-files/            FYP1 report PDF (read-only reference, git-ignored)
+fyp1-files/            FYP1 report PDF (local reference copy only; git-ignored, not distributed)
 docs/                  TECH_STACK.md, requirements.md, architecture.md, decisions.md (later: openapi.yaml)
 tests/e2e/             end-to-end tests (optional Playwright)
 .github/workflows/     ci.yml (frontend lint, frontend build, backend build)
@@ -102,8 +102,8 @@ Vitest (engine, API logic, components), Supertest (API), React Testing Library, 
 
 ## 9. Rules for change and decisions
 
-- Conventions: branches `main`, `develop`, `feature/<area>-<name>`; Conventional Commits; squash-merge PRs into `develop`; shared types/schemas changed in small separate PRs; DB tables snake_case, `app_user` not `user`.
-- Do not commit or push unless the user asks.
+- Conventions: branches `main` and `feature/<area>-<name>` (or `fix/...`); Conventional Commits; pull requests into `main` after CI passes; shared types/schemas changed in small separate PRs; DB tables snake_case, `app_user` not `user`.
+- Commit and push only changes that have been reviewed and agreed.
 - Record every important architectural decision or assumption in `docs/decisions.md` (context, options, choice, consequences, who approved). Unresolved items are logged as open, not silently decided.
 - If TECH_STACK.md and the FYP1 report conflict, report the conflict before implementing anything it affects (FYP1 §3.6.2 lists the stack as "proposed implementation choice", so it does not conflict with TECH_STACK.md today).
-- Do not install dependencies or start servers unless the task explicitly authorises it. The project runs on pnpm 12.18.0 (`corepack enable`).
+- Do not add dependencies without agreeing it first. The project runs on pnpm 12.18.0 (`corepack enable`).

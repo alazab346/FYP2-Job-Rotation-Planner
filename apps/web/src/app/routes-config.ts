@@ -1,6 +1,6 @@
 // Single source of truth for app pages: used by the router, the sidebar and
 // the top bar. Each page lists the FYP1 requirements it implements
-// (report Table 3.3) for traceability (AGENTS.md §5).
+// (report Table 3.3) for traceability (ENGINEERING_RULES.md §5).
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpenCheck,

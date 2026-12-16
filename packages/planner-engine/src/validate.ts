@@ -8,7 +8,7 @@ export class PlanningInputError extends Error {
   }
 }
 
-/** Competency scale 0–4 (AGENTS.md rule 7). */
+/** Competency scale 0–4 (ENGINEERING_RULES.md rule 7). */
 export const MIN_LEVEL = 0;
 export const MAX_LEVEL = 4;
 /** Tolerance for "weights sum to 1", matching the scoring-configuration API. */
